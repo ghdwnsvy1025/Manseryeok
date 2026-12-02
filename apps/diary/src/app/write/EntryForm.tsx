@@ -381,6 +381,15 @@ export function EntryForm({ date, when = "today", notePlaceholder, initial, warm
             className="note-slip__text mt-1 w-full resize-none bg-transparent font-hand text-[17px] break-keep text-ink placeholder:font-sans placeholder:text-[15px] placeholder:text-faint focus:outline-none focus-visible:outline-2 focus-visible:outline-ink"
           />
         </div>
+
+        {/* 2026-12-02 앱 주인: "일기의 내용은 절대 노출이 안 된다는 말들도 앱에서 보여 줘야 해."
+            코드가 실제로 하는 대로만 적는다 — 한 줄과 쪽지의 글은 운세 모델(lib/fortune)에도 통계(위 track: 길이 구간 · 있음/없음만)에도 가지 않는다 */}
+        <p className="mt-4 text-[13px] leading-[1.6] text-muted">
+          여기 적은 글은 다른 사람에게 보이지 않아요. 운세를 쓰는 AI에게도, 통계 도구에도 보내지 않아요.{" "}
+          <a href="/privacy" className="tap underline underline-offset-4">
+            자세히
+          </a>
+        </p>
       </div>
 
       {state.error && (

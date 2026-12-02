@@ -26,6 +26,12 @@ export default function PrivacyPage() {
         <p>가입 없이 시작하면 이름도 이메일도 받지 않아요. 이 기기에 묶인 손님 계정으로 기록을 보관해요.</p>
       </LegalBlock>
 
+      <LegalBlock title="일기에 적은 글은 밖으로 나가지 않아요">
+        <p>&quot;한 줄&quot;과 &quot;내일의 나에게&quot;에 적은 글은 다른 사용자에게 보이지 않아요. 공개되는 화면도, 공유 기능도 없어요.</p>
+        <p>이 글은 운세를 쓰는 AI에게 보내지 않고, 이용 통계에도 넣지 않아요. 통계에는 글이 있었는지와 길이가 어느 정도였는지만 남아요.</p>
+        <p>글은 내 계정으로만 읽고 쓸 수 있게 저장소에서 막아 두었어요.</p>
+      </LegalBlock>
+
       <LegalBlock title="어디에 쓰나요">
         <ul className="flex list-disc flex-col gap-1 pl-5">
           <li>태어난 날과 시각, 곳, 성별: 사주를 계산하고 오늘의 운세를 만드는 데</li>
