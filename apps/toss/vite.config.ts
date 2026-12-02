@@ -20,6 +20,9 @@ export default defineConfig({
       { find: /^server-only$/, replacement: shim("empty.ts") },
       // 온보딩 폼(ProfileForm)이 옆 파일로 끌어오는 Google 연결 버튼 — 앱인토스는 토스 로그인만 허용한다. 빈 대역으로 바꿔 Supabase 로그인 코드가 묶이지 않게 한다
       { find: /^\.\/GoogleStart$/, replacement: shim("google-start.tsx") },
+      // 나 탭 만세력 낱장(SajuChartPanel) 안의 유료 풀이 권유와 sajucow.com 주소 — 앱인토스는 밖으로 나가는 링크 · 자사 서비스 유도를 허용하지 않는다
+      { find: /^@\/components\/PaidInvite$/, replacement: shim("paid-invite.tsx") },
+      { find: /^@\/lib\/sajucow$/, replacement: shim("sajucow.ts") },
       { find: /^react$/, replacement: path.resolve(__dirname, "node_modules/react") },
       { find: /^react-dom$/, replacement: path.resolve(__dirname, "node_modules/react-dom") },
       { find: /^@\//, replacement: `${diary}/src/` },

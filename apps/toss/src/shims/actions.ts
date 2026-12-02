@@ -3,9 +3,9 @@
 // 입력 검증은 서버가 한다(같은 글귀를 400으로 돌려준다) — 여기서는 FormData를 약속의 요청 모양으로 옮기기만 한다.
 import type { EntrySaveRequest, ProfileRequest } from "@/lib/toss/contract";
 import { STATE_AXES, type StateLevel, type States } from "@/lib/entry";
-import type { ProfileField } from "@/lib/profile";
-import { ApiError, clearSession, deleteAccount, deleteEntry, getFortuneStatus, saveEntry, saveProfile, vote } from "../api/client";
-import { navigate } from "../router";
+import { validateName, type ProfileField } from "@/lib/profile";
+import { ApiError, clearSession, deleteAccount, deleteEntry, getFortuneStatus, getProfile, saveEntry, saveProfile, vote } from "../api/client";
+import { navigate, refresh } from "../router";
 
 export interface FormState {
   error: string | null;
@@ -76,14 +76,16 @@ export async function saveEntryAction(_prev: FormState, form: FormData): Promise
     note: str(form.get("note")),
     tomorrowNote: str(form.get("tomorrow_note")),
   };
+  let savedDate: string;
   try {
     const res = await saveEntry(req);
-    justSaved = { date: res.entry.date, at: Date.now() };
+    savedDate = res.entry.date;
+    justSaved = { date: savedDate, at: Date.now() };
   } catch (e) {
     return toFormState(e);
   }
-  // 원래는 나 탭(/me?saved=…)으로 가서 팡을 띄운다. 이 판에는 나 화면이 아직 없어 오늘로 돌아간다
-  navigate("/");
+  // 원래 액션과 같다: 나 탭으로 가서 팡을 띄운다 (/me?d=날짜&saved=날짜&at=시각 — screens/Me.tsx)
+  navigate(`/me?d=${savedDate}&saved=${savedDate}&at=${Date.now()}`);
   return { error: null };
 }
 
@@ -96,7 +98,8 @@ export async function deleteEntryAction(form: FormData): Promise<void> {
     console.error("기록 지우기 실패", e);
     return;
   }
-  navigate("/");
+  // 원래 액션과 같다: 지우면 나 탭(달력)으로
+  navigate("/me");
 }
 
 // ---------- 생년월일 ----------
@@ -127,6 +130,24 @@ export async function saveProfileAction(_prev: FormState, form: FormData): Promi
   }
   // 원래 액션과 같다: 처음이든 고치기든 내 카드 공개(/welcome)로. 온보딩 칸을 히스토리에 남기지 않는다
   navigate("/welcome", "replace");
+  return { error: null };
+}
+
+/**
+ * 설정의 NameForm: name. 이름만 받는 창구가 없어, 저장된 생년월일을 읽어 이름만 바꿔 PUT /profile로 다시 보낸다.
+ * 검증 글귀는 원래 액션과 같다(validateName).
+ */
+export async function saveNameAction(_prev: FormState, form: FormData): Promise<FormState> {
+  const checked = validateName(form.get("name"));
+  if (!checked.ok) return { error: checked.error, field: "name" };
+  try {
+    const p = await getProfile();
+    if (!p) return { error: "생년월일을 먼저 넣어 주세요." };
+    await saveProfile({ ...p.birth, name: checked.value });
+  } catch (e) {
+    return toFormState(e);
+  }
+  refresh();
   return { error: null };
 }
 

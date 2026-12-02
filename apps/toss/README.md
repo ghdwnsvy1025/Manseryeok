@@ -10,14 +10,16 @@
 | 곳 | 하는 일 |
 | --- | --- |
 | `vite.config.ts` | `@/…`를 `apps/diary/src`로 잇고, Next에 묶인 것만 `src/shims/`의 대역으로 바꾼다 |
-| `src/router.ts` | 해시 라우터(`#/`, `#/write?date=…`, `#/onboarding`, `#/welcome`, `#/welcome/notice`, `#/privacy`, `#/terms`). 그 밖의 주소(`/me`, `/settings` …)는 "준비 중" |
+| `src/router.ts` | 해시 라우터(`#/`, `#/write?date=…`, `#/onboarding`, `#/welcome`, `#/welcome/notice`, `#/settings`, `#/privacy`, `#/terms`). 그 밖의 주소는 "준비 중" |
 | `src/api/client.ts` | 창구를 부르는 함수들. 토큰 보관(메모리 + 토스 `Storage`/`localStorage`), 401이면 세션을 한 번 다시 열고 재시도, 실패는 `ApiError`(약속의 `TossError`를 담는다) |
 | `src/api/mock.ts` | 가짜 서버. `VITE_API_MOCK=1`일 때만 묶인다 |
 | `src/toss/session.ts` | 토스 앱 안: `User.createAnonymousKeyAuthCode()` → `openSession({ authCode })`. 앱 밖: 개발 모드만 `devKey`, 운영 빌드는 "토스 앱에서 열어 주세요". AI 고지를 봤는지도 여기서 기억한다 |
 | `src/shims/actions.ts` | 서버 액션 자리. `EntryForm`·`ProfileForm`·`VoteButtons`·`FortunePending`·`DeleteEntryButton`이 부르는 이름 그대로, 안에서는 `client.ts`를 부른다 |
 | `src/shims/next-link.tsx`, `next-navigation.ts` | `next/link`·`next/navigation` 자리 → 해시 라우터 |
+| `src/shims/sajucow.ts`, `paid-invite.tsx` | 나 탭 만세력 낱장 안의 sajucow.com 주소 · 유료 풀이 권유 자리(빈 것). 남는 "사주카우에서 더 보기" 칸은 `styles.css`가 숨긴다 |
+| `src/screens/Me.tsx` | 나 탭(`#/me`, `?m=` 달 · `?view=grid` 60갑자 · `?d=&saved=&at=` 저장 직후 축하). `GET /api/toss/me` 하나로 그리고, 낱장은 서버에 더 묻지 않는다. 저장 · 지우기 뒤에는 웹처럼 여기로 온다 |
 | `src/shims/google-start.tsx` | 온보딩 폼의 Google 버튼 자리(빈 것) — Google 로그인 코드가 묶음에 들어가지 않는다 |
-| `src/screens/` | `Today` · `Write` · `Onboarding` · `Welcome`(+`AiNotice`) · `Misc`(준비 중, 토스 앱 밖). 원래 `page.tsx`의 구조·글귀를 따르고 자료 읽기만 바꿨다 |
+| `src/screens/` | `Today` · `Write` · `Onboarding` · `Welcome`(+`AiNotice`) · `Settings` · `Legal`(앱인토스판 방침·약관 — 시행일 `LEGAL_EFFECTIVE`, 사업자 정보 `BUSINESS`는 주인이 채운다) · `Stack`(방침·약관을 보던 화면 위에 띄워 적던 값을 살려 둔다) · `Misc`(준비 중, 토스 앱 밖). 원래 `page.tsx`의 구조·글귀를 따르고 자료 읽기만 바꿨다 |
 
 ### 뒤로 가기 (토스 내비게이션 바)
 
@@ -56,6 +58,8 @@ npx vite                       # 또는: npx vite build --mode development && np
 | `new`(기본) | 처음 온 사람 — 온보딩 → 환영 → AI 고지 → 오늘(운세 만드는 중 → 약 6초 뒤 완성) |
 | `ready` | 프로필·운세 있음, 오늘 기록 없음, 어젯밤 쪽지 있음 |
 | `written` | 오늘 기록 있음 |
+| `empty` | 프로필 · 운세 있음, 기록 0개 (나 탭의 "첫 기록" 카드) |
+| `many` | 기록 50개(지난 60일) + 운세 점수 · 맞아요/아니에요 (나 탭의 물음 인장 · 통계가 다 열린다) |
 | `gap` | 어제가 비어 있음 |
 | `long` | 여드레 넘게 비움 |
 | `pending` | 운세 만드는 중 |
@@ -78,4 +82,4 @@ npx ait build       # sajucow-diary.ait
 
 - 토스 앱 안에서의 동작 전부: 인증 코드 발급, `Storage`, 내비게이션 바의 뒤로 가기, 정적 파일의 절대 경로(`/ui/…`, `/faces/…`), 글꼴 CDN 접근.
 - 진짜 서버와의 연결(CORS, 토큰, 오류 모양).
-- 나·설정 화면, 이용 통계, 알림은 아직 없다. 개인정보처리방침·이용약관 본문은 웹판 글 그대로라 Google·PostHog·유료 풀이 이야기가 들어 있다 — 앱인토스판 글이 따로 필요하다.
+- 이용 통계, 알림은 아직 없다. 개인정보처리방침·이용약관(`src/screens/Legal.tsx`)은 앱인토스판으로 다시 썼지만 법률 검토를 받지 않았다. 통계를 붙이거나 토스 연결 끊기 창구가 생기면 그 글도 같이 고친다.

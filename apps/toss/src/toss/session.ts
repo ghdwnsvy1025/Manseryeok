@@ -4,7 +4,7 @@
 //              운영 빌드에서는 OutsideTossError → "토스 앱에서 열어 주세요" 화면.
 import type { SessionResponse } from "@/lib/toss/contract";
 import { API_MOCK, openSession, restoreSession, setReopener } from "../api/client";
-import { getItem, inTossApp, loadSdk, setItem, withTimeout } from "./storage";
+import { getItem, inTossApp, loadSdk, removeItem, setItem, withTimeout } from "./storage";
 
 /** 운영 빌드를 토스 앱 밖(브라우저)에서 열었다 */
 export class OutsideTossError extends Error {
@@ -70,6 +70,13 @@ export function markNoticeDone(): void {
 let current: SessionInfo | null = null;
 export function sessionInfo(): SessionInfo | null {
   return current;
+}
+
+/** "모두 지우기" 뒤: 이 기기에 남긴 기억(AI 고지를 봤다는 표시)을 지운다. 토큰은 client.deleteAccount가 버린다 */
+export async function forgetDevice(): Promise<void> {
+  notice = null;
+  current = null;
+  await removeItem(NOTICE_KEY);
 }
 
 async function noteOpened(res: SessionResponse): Promise<SessionInfo> {

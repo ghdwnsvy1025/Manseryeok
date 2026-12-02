@@ -17,3 +17,9 @@ a[target="_blank"] {
   text-decoration: none;
   color: inherit;
 }
+
+/* 앱인토스판 나 탭: 만세력 낱장 끝의 "사주카우에서 더 보기" 칸(유료 풀이 권유 · 직업 카드 · 궁합 — 전부 sajucow.com으로 간다)을 통째로 숨긴다.
+   SajuChartPanel 안에 박혀 있어 넘기는 값으로는 뺄 수 없다. 권유 조각(PaidInvite)과 주소(lib/sajucow)는 shims/의 빈 대역이라 묶음에도 들어가지 않는다 */
+.saju-viral {
+  display: none !important;
+}

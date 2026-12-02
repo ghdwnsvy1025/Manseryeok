@@ -5,6 +5,7 @@ import type {
   EntrySaveRequest,
   EntrySaveResponse,
   FortuneStatusResponse,
+  MeResponse,
   ProfileRequest,
   ProfileResponse,
   ProfileView,
@@ -179,6 +180,8 @@ export const getFortuneStatus = (date: string, fingerprint: string) => call<Fort
 export const vote = async (req: VoteRequest): Promise<void> => {
   await call<unknown>("POST", "/vote", req);
 };
+/** GET /me — 나 탭 한 장의 재료. m = 달력의 달, d = 그날이 든 달, saved = 방금 저장한 날(축하 재료) */
+export const getMe = (q: { m?: string; d?: string; saved?: string } = {}) => call<MeResponse>("GET", `/me${qs(q)}`);
 export const getEntry = (date?: string) => call<EntryGetResponse>("GET", `/entry${qs({ date })}`);
 export const saveEntry = (req: EntrySaveRequest) => call<EntrySaveResponse>("PUT", "/entry", req);
 export const deleteEntry = async (date: string): Promise<void> => {

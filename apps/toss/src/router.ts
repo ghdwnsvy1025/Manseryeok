@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 
 /**
  * 작은 해시 라우터 (새 의존성 없음). 주소는 `#/`, `#/write?date=…`, `#/onboarding` 꼴.
@@ -22,6 +22,7 @@ export type NavMode = "auto" | "push" | "replace";
 
 /** 잠깐 펼쳐 읽고 돌아오는 글 — 보던 화면 위에 쌓는다 */
 const DOCS = new Set(["/privacy", "/terms"]);
+export const isDoc = (path: string): boolean => DOCS.has(path);
 
 function parse(raw: string): Route {
   let href = raw.replace(/^#/, "") || "/";
@@ -56,7 +57,8 @@ function sync(scrollTop: boolean): void {
 /** 주소만 바꾼다(검색 문자열 ?mock= 등은 그대로 둔다) */
 const urlOf = (href: string) => `${window.location.pathname}${window.location.search}#${href}`;
 
-export function navigate(href: string, mode: NavMode = "auto"): void {
+/** scrollTop=false: 화면을 맨 위로 올리지 않는다 (next/link의 scroll={false} 자리 — 나 탭의 달 넘기기 · 달력/60갑자 바꾸기) */
+export function navigate(href: string, mode: NavMode = "auto", scrollTop = true): void {
   const target = parse(href);
   const d = depth();
   let how = mode;
@@ -74,7 +76,7 @@ export function navigate(href: string, mode: NavMode = "auto"): void {
   }
   if (how === "push") window.history.pushState({ d: d + 1 }, "", urlOf(target.href));
   else window.history.replaceState({ d }, "", urlOf(target.href));
-  sync(true);
+  sync(scrollTop);
 }
 
 /** 지금 화면의 자료를 다시 읽게 한다 (Next의 router.refresh 자리) */
@@ -87,8 +89,12 @@ function subscribe(l: () => void): () => void {
   listeners.add(l);
   return () => listeners.delete(l);
 }
+/** 글(약관·방침) 아래에 살려 둔 화면에게는 그 화면의 주소를 그대로 보여 준다 (screens/Stack.tsx) */
+const Pinned = createContext<Route | null>(null);
+export const RoutePin = Pinned.Provider;
 export function useRoute(): Route {
-  return useSyncExternalStore(subscribe, () => current);
+  const live = useSyncExternalStore(subscribe, () => current);
+  return useContext(Pinned) ?? live;
 }
 export function useRefreshTick(): number {
   return useSyncExternalStore(subscribe, () => refreshTick);

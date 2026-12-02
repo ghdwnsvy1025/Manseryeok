@@ -13,6 +13,14 @@ import type { States } from "@/lib/entry";
 import type { FortuneContent } from "@/lib/fortune/types";
 import type { FortuneRecall } from "@/lib/fortune/recall";
 import type { ProfileField } from "@/lib/profile";
+// 아래는 "나" 창구(MeResponse)가 쓰는 타입 (2026-12-02 더함)
+import type { Areas } from "@/lib/entry";
+import type { CalendarMonth } from "@/lib/calendar";
+import type { SajuChart } from "@/lib/saju/chart";
+import type { FortuneAccuracy, MoodCount, SeriesPoint, Streak, Unlock } from "@/lib/stats/extra";
+import type { Bucket, GanjiCell, Highlights } from "@/lib/stats/ganji";
+import type { ForecastVersus, HappyWhen } from "@/lib/stats/insight";
+import type { GlyphState } from "@/lib/stats/states";
 
 export interface TossError {
   error: string;
@@ -173,3 +181,113 @@ export interface EntrySaveResponse {
 
 // ---------- 계정 ----------
 /** DELETE /api/toss/account — 기록·생년월일·계정을 모두 지운다(되돌릴 수 없다). → 204. 토스 "연결 끊기" 때도 같은 일을 한다 */
+
+// ---------- 나 (2026-12-02 더함) ----------
+// 나 탭(src/app/me/page.tsx)이 서버에서 계산해 조각에 넘기던 값을 그대로 JSON으로. 계산은 서버가 한다(src/lib/toss/me-view.ts) — 화면은 받은 값을 조각에 넘기기만 한다.
+// 낱장(만세력 · 날짜 · 60갑자 · 글자 · 물음 둘)은 열릴 때 서버에 더 묻지 않는다 — 전부 이 응답 안의 값으로 그린다. 그래서 창구는 이것 하나다.
+
+/** 날짜 낱장 · 달력 칸이 그리는 그날 기록 (components/MonthCalendar.tsx DayInfo["entry"]와 같은 모양) */
+export interface MeDayEntry {
+  happiness: number;
+  moods: string[];
+  note: string | null;
+  areas: Areas | null;
+  states: States | null;
+  tomorrowNote: string | null;
+}
+/** 달력에 보이는 달의 하루(기록이 없어도 일진 이름은 있다) */
+export interface MeDayInfo {
+  ganjiKo: string;
+  entry: MeDayEntry | null;
+}
+/** 전체 기록 목록의 한 줄 (components/DaySheet.tsx DayRecord) */
+export interface MeDayRecord {
+  date: string;
+  ganjiKo: string;
+  entry: MeDayEntry;
+}
+/** 가장 행복했던 날 · 힘들었던 날 (components/BestWorstDays.tsx DayCard) */
+export interface MeDayCard {
+  date: string;
+  /** "10월 5일" */
+  label: string;
+  happiness: number;
+  moods: string[];
+  ganjiKo: string;
+  faceSrc: string;
+}
+/** 앞으로 30일의 좋을 날 · 조심할 날 (components/BestWorstDays.tsx ForecastCard). 점수는 내보내지 않는다 */
+export interface MeForecastCard {
+  date: string;
+  label: string;
+  ganjiKo: string;
+  faceSrc: string;
+  /** 그날을 그렇게 본 까닭 한 줄 */
+  reason: string;
+}
+/** 방금 저장하고 온 날의 축하(팡) 재료 — 주소에 saved가 있고 그날 기록이 있을 때만 */
+export interface MeSaved {
+  date: string;
+  ganjiKo: string;
+  ganjiHanja: string;
+  cardSrc: string;
+  /** "오늘" · "어제" · "10월 13일" */
+  when: string;
+  /** 이용 통계에 남기는 갈래 */
+  whenKind: "today" | "yesterday" | "past";
+  happiness: number;
+  /** 지난 도장: 최근 7개 기록의 행복도(그날 제외, 최신순) */
+  recentHappiness: number[];
+  /** 같은 저장을 두 번 터뜨리지 않는 열쇠의 뒷부분(행복도|기분|메모|약속). 화면이 앞에 날짜 · 시각을 붙인다 */
+  signatureTail: string;
+}
+export interface MeView {
+  /** 물음 인장 둘(기록 7일부터): 열렸는지, 남은 날 수, 문턱 */
+  insight: { open: boolean; left: number; unlockDays: number };
+  /** 머리의 기록 한 줄: 이번 달 기록한 날 수, 연속 기록 */
+  habitThisMonth: number;
+  streak: Streak;
+  /** 만세력 한 판(명식 · 다섯 힘 · 용신 · 신살 · 대운) */
+  chart: SajuChart;
+  /** 오늘 다음 날부터 30일(다음 달 말일까지)의 좋을 날 · 조심할 날 셋씩, 달력 도장 */
+  forecast: { best: MeForecastCard[]; worst: MeForecastCard[]; marks: Record<string, "best" | "worst"> };
+  /** 달력: 보여 줄 달과 그 달의 날들(앞날 빼고) */
+  calendar: { month: CalendarMonth; days: Record<string, MeDayInfo> };
+  /** 60갑자 도장판 */
+  grid: { cells: GanjiCell[]; todayIndex: number; filled: number };
+  /** "자세한 통계" 서랍 */
+  stats: {
+    highlights: Highlights;
+    fitPercent: number;
+    stems: Bucket[];
+    branches: Bucket[];
+    elements: Bucket[];
+    moods: MoodCount[];
+    /** 최근 30일 · 최근 12달 */
+    series: SeriesPoint[];
+    yearSeries: SeriesPoint[];
+    chartReady: boolean;
+    unlock: Unlock | null;
+    accuracy: FortuneAccuracy;
+  };
+  /** 글자 낱장: 열쇠 "stem:갑" · "branch:자" · "element:목" */
+  glyphStates: Record<string, GlyphState>;
+  /** 전체 기록(최근 것부터, 최대 400) */
+  records: MeDayRecord[];
+  /** "나는 언제 행복했지?" · "예상은 맞았을까?"의 답 */
+  happy: HappyWhen;
+  versus: ForecastVersus;
+  bestDay: MeDayCard | null;
+  worstDay: MeDayCard | null;
+  saved: MeSaved | null;
+}
+/**
+ * GET /api/toss/me?m=YYYY-MM&d=YYYY-MM-DD&saved=YYYY-MM-DD — 나 탭 한 장의 재료.
+ * m = 달력에 보여 줄 달(없거나 잘못되면 이번 달, 다음 달까지만). d = 그날이 든 달을 보여 준다(m보다 앞선다, 앞날은 무시). saved = 방금 저장한 날(축하 재료를 같이 준다).
+ */
+export interface MeResponse {
+  today: string;
+  /** 생년월일이 없으면 null — 온보딩으로. 그때 me도 null */
+  profile: ProfileView | null;
+  me: MeView | null;
+}

@@ -1,14 +1,16 @@
 import { Component, useCallback, useEffect, useState, type ReactNode } from "react";
 import ErrorScreen from "@/app/error";
-import PrivacyPage from "@/app/privacy/page";
-import TermsPage from "@/app/terms/page";
 import { BottomNav } from "@/components/BottomNav";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { TouchFx } from "@/components/TouchFx";
 import { formatKoreanDate, todayKST } from "@/lib/time";
 import { currentRoute, navigate, useRoute, type Route } from "./router";
+import { Privacy, Terms } from "./screens/Legal";
+import { Me } from "./screens/Me";
 import { Soon, OutsideToss } from "./screens/Misc";
 import { Onboarding } from "./screens/Onboarding";
+import { Settings } from "./screens/Settings";
+import { Stack } from "./screens/Stack";
 import { Today } from "./screens/Today";
 import { AiNotice, Welcome } from "./screens/Welcome";
 import { Write } from "./screens/Write";
@@ -32,13 +34,18 @@ function Screen({ route }: { route: Route }) {
       return <Welcome />;
     case "/welcome/notice":
       return <AiNotice />;
+    case "/me":
+      // 달 넘기기(?m=) · 달력/60갑자(?view=)는 같은 화면 안에서 바뀐다 — 열쇠를 주지 않는다
+      return <Me />;
+    case "/settings":
+      return <Settings />;
     case "/privacy":
-      // apps/diary의 서버 컴포넌트지만 순수 JSX라 그대로 그린다
-      return <PrivacyPage />;
+      // 앱인토스판 글 (screens/Legal.tsx) — 웹판 글에는 Google 연결 · 유료 풀이 이야기가 있어 따로 썼다
+      return <Privacy />;
     case "/terms":
-      return <TermsPage />;
+      return <Terms />;
     default:
-      // /me · /settings · /stats …: 아직 없는 화면
+      // /me · /stats …: 아직 없는 화면
       return <Soon />;
   }
 }
@@ -96,7 +103,8 @@ export function App() {
   else
     body = (
       <RenderGuard resetKey={route.href}>
-        <Screen route={route} />
+        {/* 약관 · 방침은 보던 화면 위에 띄운다 — 보던 화면(적던 값)을 살려 둔다 */}
+        <Stack route={route} render={(r) => <Screen route={r} />} />
       </RenderGuard>
     );
 
