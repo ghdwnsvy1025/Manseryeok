@@ -8,3 +8,12 @@
   --font-song: "Song Myung";
   --font-gowun: "Gowun Batang";
 }
+
+/* 앱인토스판: 미니앱 밖으로 나가는 링크는 보이지 않게(글자는 남기고 링크 노릇만 뺀다).
+   가져다 쓴 조각(LegalPage의 문의처 등)을 고치지 않고 여기서 막는다. 눌러도 router.ts가 한 번 더 막는다 */
+a[href^="http"],
+a[target="_blank"] {
+  pointer-events: none;
+  text-decoration: none;
+  color: inherit;
+}

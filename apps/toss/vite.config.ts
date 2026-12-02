@@ -18,6 +18,8 @@ export default defineConfig({
       { find: /^next\/link$/, replacement: shim("next-link.tsx") },
       { find: /^next\/navigation$/, replacement: shim("next-navigation.ts") },
       { find: /^server-only$/, replacement: shim("empty.ts") },
+      // 온보딩 폼(ProfileForm)이 옆 파일로 끌어오는 Google 연결 버튼 — 앱인토스는 토스 로그인만 허용한다. 빈 대역으로 바꿔 Supabase 로그인 코드가 묶이지 않게 한다
+      { find: /^\.\/GoogleStart$/, replacement: shim("google-start.tsx") },
       { find: /^react$/, replacement: path.resolve(__dirname, "node_modules/react") },
       { find: /^react-dom$/, replacement: path.resolve(__dirname, "node_modules/react-dom") },
       { find: /^@\//, replacement: `${diary}/src/` },
