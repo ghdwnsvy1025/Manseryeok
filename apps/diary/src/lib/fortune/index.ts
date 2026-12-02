@@ -155,13 +155,19 @@ async function getTodayFortuneUncached(req: FortuneRequest): Promise<FortuneCont
   if (!regenOk) console.warn(`[fortune] 같은 날 재생성 ${regen}회째 — 모델 없이 템플릿 (${col}=${val})`);
   if (useModel) {
     try {
-      const { count } = await sb.from("night_fortunes").select("id", { count: "exact", head: true }).eq("fortune_date", req.date).not("model", "is", null);
-      if ((count ?? 0) >= dailyCap()) {
+      // 2026-12-02: 모델 글로 끝난 행(model)만 세면 검사 탈락 · 기한 초과로 대체 글이 된 생성이 빠진다 — 토큰을 쓴 행(tokens_out)을 센다.
+      // 셀 수 없으면(조회 오류 · count null) 막는다: supabase-js는 오류를 던지지 않고 count null을 주므로 예전에는 조용히 통과했다.
+      const { count, error } = await sb.from("night_fortunes").select("id", { count: "exact", head: true }).eq("fortune_date", req.date).not("tokens_out", "is", null);
+      if (error || count === null) {
         useModel = false;
-        console.warn(`[fortune] 오늘 모델 호출 ${count}건 — 일일 상한 ${dailyCap()} 도달, 템플릿만`);
+        console.warn("[fortune] 일일 상한을 셀 수 없어 템플릿만", error?.message ?? "count null");
+      } else if (count >= dailyCap()) {
+        useModel = false;
+        console.warn(`[fortune] 오늘 모델을 쓴 운세 ${count}건 — 일일 상한 ${dailyCap()} 도달, 템플릿만`);
       }
     } catch (e) {
-      console.warn("일일 상한 조회 실패(모델은 그대로 씀)", e instanceof Error ? e.message : e);
+      useModel = false;
+      console.warn("[fortune] 일일 상한 조회 실패 — 템플릿만", e instanceof Error ? e.message : e);
     }
   }
 

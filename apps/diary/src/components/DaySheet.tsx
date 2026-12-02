@@ -138,6 +138,8 @@ export function DaySheet({
     const watch = new MutationObserver(() => {
       if (dialog.hasAttribute("open")) return;
       dateRef.current = null;
+      setDate(null);
+      setView("day");
       syncUrl(null);
       window.dispatchEvent(new CustomEvent(DAY_STATE, { detail: null }));
     });
@@ -146,8 +148,11 @@ export function DaySheet({
   }, [syncUrl]);
 
   // 주소 ?d=로 들어왔을 때(기존 링크 · 60갑자 보기에서 온 날). 저장 직후(?saved=)에는 팡이 먼저라 저절로 띄우지 않는다
+  // 2026-12-02 버그: 저장 축하(SaveBurst)의 "확인"이 주소에서 saved를 지우는 순간 이 effect가 다시 돌아 그날 낱장이 달력 위에 떴다.
+  // 저장하고 들어온 그 날짜는 이 화면에 머무는 동안 저절로 띄우지 않는다.
+  const savedDay = useRef<string | null>(saved ? dParam : null);
   useEffect(() => {
-    if (!dParam || saved || dParam === dateRef.current) return;
+    if (!dParam || saved || dParam === dateRef.current || dParam === savedDay.current) return;
     if (/^\d{4}-\d{2}-\d{2}$/.test(dParam) && dParam <= today) show({ view: "day", date: dParam });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dParam, saved]);

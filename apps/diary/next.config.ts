@@ -31,6 +31,7 @@ const nextConfig: NextConfig = {
       { source: "/ui/:path*", headers: immutable },
       { source: "/cards-square/:path*", headers: immutable },
       { source: "/characters/:path*", headers: immutable },
+      { source: "/faces/:path*", headers: immutable },
       { source: "/icons/:path*", headers: immutable },
     ];
   },

@@ -59,7 +59,13 @@ export function Sheet({ id, name, title, initialOpen = false, children }: { id: 
     const d = ref.current;
     if (!d || d.open) return;
     opener.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
-    d.showModal();
+    // 2026-12-02: <dialog>가 없는 구형 기기(iOS 15.3 이하)에서는 showModal이 없어 던진다 — effect 안에서 던지면 화면 전체가 죽는다
+    if (typeof d.showModal !== "function") return;
+    try {
+      d.showModal();
+    } catch {
+      return;
+    }
     // 포커스는 낱장 머리(제목)로 — 보조 기술은 제목부터 읽고, 다음 Tab이 "닫기"다
     d.querySelector<HTMLElement>(".sheet__title")?.focus({ preventScroll: true });
     d.querySelector<HTMLElement>(".sheet__body")?.scrollTo(0, 0);

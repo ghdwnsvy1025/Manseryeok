@@ -89,6 +89,9 @@ export default async function WritePage({ searchParams }: { searchParams: Promis
       {/* 쓰기 화면 재료(도장·띠지·쪽지·괘선)만 미리. 팡 그림(카드·틀·조각)은 저장 버튼을 누르는 순간 EntryForm이 받는다 (전체검토 C-P1 — 전에는 열 때마다 preload) */}
       <WritePreload />
       <EntryForm
+        // 2026-12-02 버그: 주소의 ?date=만 바뀌는 이동(‹ 어제, 아래 "쓰기" 탭, 오늘로 바꾸기)은 클라이언트 상태를 지우지 않는다.
+        // key가 없으면 앞 날짜의 행복도 · 있었던 일 · 기분 · 메모가 그대로 남아, 저장하면 다른 날 기록을 덮어썼다.
+        key={date}
         date={date}
         when={isToday ? "today" : carried ? "last_night" : "past"}
         warmAssets={[characterOfGanji(ganji.ko).cardSrc, ...BURST_ASSETS]}

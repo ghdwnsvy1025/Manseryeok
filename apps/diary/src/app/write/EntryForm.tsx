@@ -3,7 +3,7 @@
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { saveEntryAction, type FormState } from "@/app/actions";
 import { DeleteEntryButton } from "@/components/DeleteEntryButton";
-import { MAX_NOTE, MAX_TOMORROW_NOTE, MOOD_PICK, STATE_AXES, canonicalMood, isPickMood, moodTone, stateCount, type Areas, type StateKey, type StateLevel, type States } from "@/lib/entry";
+import { MAX_NOTE, MAX_TOMORROW_NOTE, MOODS, MOOD_PICK, STATE_AXES, canonicalMood, isPickMood, moodTone, stateCount, type Areas, type StateKey, type StateLevel, type States } from "@/lib/entry";
 import { track } from "@/lib/analytics";
 import { lengthBucket } from "@/lib/analytics/core";
 
@@ -60,6 +60,9 @@ export function EntryForm({ date, when = "today", notePlaceholder, initial, warm
   const [tomorrowNote, setTomorrowNote] = useState(initial?.tomorrowNote ?? "");
   // 행복도 없이 저장을 누르면 그 자리로 데려가 이유를 보여 준다 (버튼을 막아 두면 눌러도 반응이 없어 저장된 줄 안다)
   const [missingHappiness, setMissingHappiness] = useState(false);
+  // 2026-12-02 버그: "자세히"의 open을 고른 낱말 수에 묶어 두면 마지막 낱말을 풀 때 고르던 칸이 접혔다.
+  // 처음 그릴 때 이미 고른 낱말이 있는 축만 열어 두고, 그 뒤 여닫이는 브라우저(details)에 맡긴다.
+  const openAtStart = useRef<string[]>(initial?.states?.tags ?? []);
   const happinessRef = useRef<HTMLFieldSetElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -270,7 +273,7 @@ export function EntryForm({ date, when = "today", notePlaceholder, initial, warm
                     </div>
                   </div>
                   {a.tags.length > 0 && (
-                    <details className="axis__more" open={picked > 0 || undefined}>
+                    <details className="axis__more" open={a.tags.some((t) => openAtStart.current.includes(t.key)) || undefined}>
                       <summary className="axis__more-head">
                         {/* 축 이름 아래(왼쪽 열)의 작은 글자 버튼: 닫힘 "자세히" / 열림 "접기" — 어느 쪽을 보일지는 CSS(details[open]) */}
                         <span className="axis__more-word" data-when="closed">
@@ -335,7 +338,8 @@ export function EntryForm({ date, when = "today", notePlaceholder, initial, warm
           </div>
           {/* 지난 기록의 기분 가운데 지금 고르기에 없는 것(바쁨·생각 많음·아픔, 목록 밖)은 잃지 않게 그대로 보낸다 */}
           {moods
-            .filter((m) => !isPickMood(m))
+            // 2026-12-02: 서버(validateEntry)가 받는 이름만 — 목록(MOODS)에도 없는 옛 이름을 보내면 "목록에 없는 기분"으로 저장이 막혔다
+            .filter((m) => !isPickMood(m) && (MOODS as readonly string[]).includes(m))
             .map((m) => (
               <input key={m} type="hidden" name="moods" value={m} />
             ))}

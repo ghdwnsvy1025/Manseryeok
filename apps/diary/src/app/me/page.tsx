@@ -111,7 +111,10 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
   const toForecast = (f: ForecastDay | null): ForecastCard | null =>
     f ? { date: f.date, label: formatKoreanDate(f.date).replace(/\s*\S+요일$/, ""), ganjiKo: f.ganjiKo, faceSrc: characterOfGanji(f.ganjiKo).faceSrc, reason: f.reason } : null;
   // 명세 47 (2026-11-17): 오늘 다음 날부터 30일의 좋을 날·조심할 날 셋씩(칩은 [0]), 물음 인장 둘의 답. 계산만 해 둔다 — 화면은 디자인 쪽이 붙인다
-  const window30 = forecastWindow({ pillars: profile.pillars, profile: birthProfileOf(profile), entries: all, from: today, days: 30, pick: 3 });
+  // 2026-12-02: 달력은 다음 달까지만 넘어간다(resolveMonth). 30일 창이 그 뒤 달로 넘어가면(1월 30 · 31일) 칩이 닿지 않는 날을 가리키므로 다음 달 말일에서 자른다
+  const [ty, tm] = today.split("-").map(Number) as [number, number, number];
+  const untilNextMonthEnd = Math.round((Date.UTC(ty, tm + 1, 0) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+  const window30 = forecastWindow({ pillars: profile.pillars, profile: birthProfileOf(profile), entries: all, from: today, days: Math.min(30, untilNextMonthEnd), pick: 3 });
   const windowCards = { best: window30.best.map((f) => toForecast(f)!), worst: window30.worst.map((f) => toForecast(f)!) };
   const happy = happyWhen(all, profile.pillars.day.stem);
   const versus = forecastVersus(all, fortuneScores);

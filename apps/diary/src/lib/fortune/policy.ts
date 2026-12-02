@@ -7,7 +7,7 @@ export const REGEN_LIMIT = 5;
 /** 하루 전체 모델 호출 행 수 상한. 환경변수 FORTUNE_DAILY_CAP로 바꾼다. 넘으면 그날 남은 요청은 템플릿 */
 export const dailyCap = (): number => {
   const n = Number(process.env.FORTUNE_DAILY_CAP);
-  return Number.isFinite(n) && n > 0 ? n : 2000;
+  return Number.isFinite(n) && n > 0 ? n : 300;   // 2026-12-02: 2000 → 300 (지금 규모에서 2000은 상한 구실을 못 한다. 늘 때 환경변수로 올린다)
 };
 
 /** 캐시 행의 content에서 재생성 횟수를 읽는다. 옛 캐시엔 없으니 0 */
