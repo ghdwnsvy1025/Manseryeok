@@ -24,7 +24,20 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
       <header className="mb-6">
         <p className="text-sm text-muted">{existing ? "생년월일 고치기" : "처음 한 번만"}</p>
         <h1 className="mt-1 font-serif text-[26px] leading-snug">태어난 날을 적어요</h1>
-        <p className="mt-2 text-[15px] text-muted">내 사주로 오늘 운세를 계산해요. 이 정보는 나만 볼 수 있어요.</p>
+        <p className="mt-2 text-[15px] text-muted">내 사주로 오늘 운세를 계산해요. 다른 사용자에게는 보이지 않아요.</p>
+        {!existing && (
+          <p className="mt-2 text-sm text-muted">
+            시작하면{" "}
+            <Link href="/privacy" className="tap underline underline-offset-4">
+              개인정보처리방침
+            </Link>
+            과{" "}
+            <Link href="/terms" className="tap underline underline-offset-4">
+              이용약관
+            </Link>
+            에 동의한 것으로 봐요. 만 14세 이상만 쓸 수 있어요.
+          </p>
+        )}
       </header>
       {/* 한지 카드 한 장 안에 입력칸 (v3.3 — 양식지 없음) */}
       <section className="card-frame card-paper p-5">

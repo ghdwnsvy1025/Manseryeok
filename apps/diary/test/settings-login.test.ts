@@ -123,10 +123,13 @@ describe("B9 기록 모두 지우기 = 진짜 삭제", () => {
     ]);
   });
 
-  test("Google 사용자면 아무것도 지우지 않는다", async () => {
+  test("Google 사용자도 모두 지운다 — 본인 행 · 운세 캐시 · 계정, 그 뒤 손님으로 새로 시작 (2026-12-02)", async () => {
     currentUser = googleUser;
-    await expect(deleteAllAction()).resolves.toBeUndefined();
-    expect(log).toHaveLength(0);
+    await expect(deleteAllAction()).rejects.toThrow("REDIRECT:/");
+    expect(log).toContain("admin delete night_fortunes user_id=g-1");
+    expect(log).toContain("admin deleteUser g-1");
+    expect(log).toContain("signOut local");
+    expect(log.some((l) => l.includes("anon-1"))).toBe(false);
   });
 
   test("세션이 없으면 아무것도 하지 않는다", async () => {

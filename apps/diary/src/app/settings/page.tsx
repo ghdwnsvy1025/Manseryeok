@@ -28,8 +28,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const [profile, notif, entryCount] = await Promise.all([
     getSajuProfile(supabase, user.id),
     getNotificationSettings(supabase, user.id),
-    // 익명이면 "모두 지우기"와 유실 경고에 기록 수를 보여 준다 (D-H-2)
-    anonymous ? countEntries(supabase, user.id) : Promise.resolve(0),
+    // "모두 지우기"와 유실 경고에 기록 수를 보여 준다 (D-H-2). 2026-12-02: Google 사용자도 모두 지울 수 있다
+    countEntries(supabase, user.id),
   ]);
 
   return (
@@ -124,19 +124,33 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </div>
 
         <div className={`${row} py-4`}>
-          {anonymous ? (
-            <>
-              <ClearAllButton entryCount={entryCount} />
-              <p className="mt-2 text-sm text-muted">기록과 생년월일을 모두 지우고 처음 상태로 돌아가요. 되돌릴 수 없어요.</p>
-              {error === "delete" && (
-                <p role="alert" className="mt-2 text-sm text-danger">
-                  지우지 못했어요. 잠시 뒤 다시 눌러 주세요.
-                </p>
-              )}
-            </>
-          ) : (
-            <SignOutButton />
+          {!anonymous && (
+            <div className="mb-4">
+              <SignOutButton />
+            </div>
           )}
+          <ClearAllButton entryCount={entryCount} />
+          <p className="mt-2 text-sm text-muted">
+            {anonymous ? "기록과 생년월일을 모두 지우고 처음 상태로 돌아가요. 되돌릴 수 없어요." : "기록과 생년월일, 계정을 모두 지워요. Google 연결도 끊겨요. 되돌릴 수 없어요."}
+          </p>
+          {error === "delete" && (
+            <p role="alert" className="mt-2 text-sm text-danger">
+              지우지 못했어요. 잠시 뒤 다시 눌러 주세요.
+            </p>
+          )}
+        </div>
+
+        {/* 2026-12-02: 안내 글과 문의처 */}
+        <div className={`${row} flex flex-wrap gap-x-5 gap-y-2 py-4 text-sm text-muted`}>
+          <Link href="/privacy" className="tap underline underline-offset-4">
+            개인정보처리방침
+          </Link>
+          <Link href="/terms" className="tap underline underline-offset-4">
+            이용약관
+          </Link>
+          <a href="https://pf.kakao.com/_WJJxiX" target="_blank" rel="noopener noreferrer" className="tap underline underline-offset-4">
+            문의하기
+          </a>
         </div>
       </section>
     </main>

@@ -45,6 +45,14 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <Link href="/" className="mt-5 text-center text-[15px] text-muted underline underline-offset-4">
         로그인 없이 시작하기
       </Link>
+      <p className="mt-6 flex justify-center gap-5 text-sm text-muted">
+        <Link href="/privacy" className="tap underline underline-offset-4">
+          개인정보처리방침
+        </Link>
+        <Link href="/terms" className="tap underline underline-offset-4">
+          이용약관
+        </Link>
+      </p>
     </main>
   );
 }

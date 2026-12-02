@@ -707,6 +707,8 @@ export function FortuneCard({ fortune, ganjiKo, canVote, vote, defaultOpen, vers
               (canVote || version) && (
                 <div className="fc-section fc-foot">
                   {canVote && <VoteButtons date={fortune.date} initial={vote} />}
+                  {/* 2026-12-02 출시 전 점검: AI가 쓴 글이라는 것과 재미 · 참고용이라는 고지. 버전 줄과 같은 글자 */}
+                  <p className="fortune-version fc-version">사주 계산을 바탕으로 AI가 쓴 글이에요. 재미와 참고로 봐 주세요</p>
                   {version && <p className="fortune-version fc-version">운세 계산 {version}</p>}
                 </div>
               )
@@ -717,7 +719,8 @@ export function FortuneCard({ fortune, ganjiKo, canVote, vote, defaultOpen, vers
 
                 {/* v3.14: 누르는 즉시 바뀌고 카드가 접히지 않는다 (클라이언트 컴포넌트) */}
                 {canVote && <VoteButtons date={fortune.date} initial={vote} />}
-                {version && <p className="fortune-version mt-3 text-right text-[12px] text-muted">운세 계산 {version}</p>}
+                <p className="fortune-version mt-3 text-right text-[12px] text-muted">사주 계산을 바탕으로 AI가 쓴 글이에요. 재미와 참고로 봐 주세요</p>
+                {version && <p className="fortune-version mt-1 text-right text-[12px] text-muted">운세 계산 {version}</p>}
               </>
             )}
 

@@ -26,7 +26,8 @@ export function AnonBoot() {
 
   useEffect(() => {
     // /auth/done은 앱 밖 창(iOS 홈 화면 앱의 Google 화면)에서 열리는 안내라 그 창에 계정을 새로 만들지 않는다 (ANON_START.md 6절)
-    if (running.current || pathname.startsWith("/auth/") || pathname.startsWith("/restore")) return;
+    // 2026-12-02: 개인정보처리방침 · 이용약관은 글만 읽는 화면 — 읽으러 온 사람에게 계정을 만들지 않는다
+    if (running.current || pathname.startsWith("/auth/") || pathname.startsWith("/restore") || pathname.startsWith("/privacy") || pathname.startsWith("/terms")) return;
     running.current = true;
     const supabase = createClient();
     (async () => {

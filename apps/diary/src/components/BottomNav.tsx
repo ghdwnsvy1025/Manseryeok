@@ -38,7 +38,7 @@ export function BottomNav() {
     return () => window.clearTimeout(id);
   }, [path, router]);
 
-  if (path.startsWith("/login") || path.startsWith("/onboarding") || path.startsWith("/welcome") || path.startsWith("/restore")) return null;
+  if (path.startsWith("/login") || path.startsWith("/onboarding") || path.startsWith("/welcome") || path.startsWith("/restore") || path.startsWith("/privacy") || path.startsWith("/terms") || path.startsWith("/auth")) return null;
 
   return (
     <nav

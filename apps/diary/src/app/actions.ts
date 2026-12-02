@@ -171,7 +171,7 @@ export async function saveNameAction(_prev: FormState, form: FormData): Promise<
 }
 
 /**
- * 익명 사용자의 "기록 모두 지우기" (B9) — 진짜 삭제. Google 사용자에게는 이 버튼이 없고(로그아웃만), 와도 아무것도 하지 않는다.
+ * "기록 모두 지우기" (B9) — 진짜 삭제. 2026-12-02부터 Google로 연결한 사람도 쓴다(전에는 로그아웃뿐이라 탈퇴 · 삭제할 길이 없었다).
  * 1) 사용자 클라이언트로 본인 행 삭제(RLS) 2) 운세 캐시는 admin으로 user_id 조건 삭제 3) auth.admin.deleteUser로 계정 삭제
  * 4) 이 기기의 세션 쿠키를 지우고(local — 계정이 이미 없어 서버 로그아웃은 의미 없다) 새 익명 세션 → /.
  * 1·2·3이 실패하면 세션은 끊지 않고 설정으로 돌아간다 (기록이 서버에 남은 채 세션만 끊기는 일이 없게).
@@ -179,7 +179,6 @@ export async function saveNameAction(_prev: FormState, form: FormData): Promise<
 export async function deleteAllAction(): Promise<void> {
   const { supabase, user } = await getUser();
   if (!user) return;
-  if (!user.is_anonymous) return;
   const admin = adminClient();
   try {
     await deleteAllUserRows(supabase, user.id);
