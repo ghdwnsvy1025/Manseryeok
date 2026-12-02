@@ -1,0 +1,358 @@
+{
+ "fortune": {
+  "version": "v4",
+  "date": "2026-12-02",
+  "dayGanjiKo": "경술",
+  "dayGanjiHanja": "庚戌",
+  "score": 2.6,
+  "band": "주의",
+  "headline": "압박이 실제보다 크게 느껴지는 날이에요",
+  "body": "어려운 일을 헤쳐 나갈 힘이 생겨요. 해야 할 일이 실제보다 크게 다가와 숨이 짧아져요.\n\n주변의 인정과 평판이 걸린 일이 눈에 들어와요. 긴장이 올라 숨 돌릴 틈이 없다고 느끼기 쉬워요. 내 사주와 어긋나는 날이라 예정이 틀어지거나 마음이 들썩일 수 있어요.",
+  "do": "해야 할 일을 적어 두고 하나씩 지워요.",
+  "dont": "남이 미는 속도에 억지로 맞추지 않아요.",
+  "areas": [
+   {
+    "period": "오늘",
+    "area": "직업",
+    "signal": "↓",
+    "line": "일이 늘어지기 쉬운 쪽"
+   },
+   {
+    "period": "오늘",
+    "area": "연애",
+    "signal": "↓",
+    "line": "서운함이 생기기 쉬운 쪽"
+   },
+   {
+    "period": "이달",
+    "area": "재물",
+    "signal": "↓",
+    "line": ""
+   }
+  ],
+  "areaSignals": [
+   {
+    "period": "오늘",
+    "area": "직업",
+    "signal": "↓",
+    "why": "'압박과 책임'(편관) 쪽이 내게 이미 넉넉한 쪽이라 과해지기 쉬워요"
+   },
+   {
+    "period": "오늘",
+    "area": "연애",
+    "signal": "↓",
+    "why": "'압박과 책임'(편관) 쪽이 내게 이미 넉넉한 쪽이라 과해지기 쉬워요"
+   },
+   {
+    "period": "이달",
+    "area": "재물",
+    "signal": "↓",
+    "why": "'차곡차곡'(정재) 쪽이 지금 나와 맞지 않아요"
+   },
+   {
+    "period": "올해",
+    "area": "직업",
+    "signal": "→",
+    "why": "'표현과 여유'(식신) 쪽이 그 성격대로 가요"
+   }
+  ],
+  "areaNarratives": [],
+  "keywords": {
+   "positive": [],
+   "negative": [
+    "압박과 긴장",
+    "갑작스런 변동",
+    "분주함",
+    "한탕 욕심"
+   ]
+  },
+  "seals": [
+   {
+    "word": "힘의 소모",
+    "tone": "care"
+   },
+   {
+    "word": "일만 늘림",
+    "tone": "care"
+   }
+  ],
+  "source": "template",
+  "attempts": 0,
+  "plan": {
+   "core": {
+    "part": "천간",
+    "tenGod": "편관",
+    "read": "과함"
+   },
+   "support": {
+    "kind": "기운",
+    "text": "기회와 확장"
+   },
+   "includeContext": false,
+   "contextReason": null,
+   "areas": [
+    {
+     "period": "오늘",
+     "area": "직업",
+     "signal": "↓"
+    },
+    {
+     "period": "오늘",
+     "area": "연애",
+     "signal": "↓"
+    }
+   ],
+   "angle": "충"
+  },
+  "metrics": {
+   "promptVersion": "v4.28-7311a484",
+   "totalMs": 128,
+   "coreMs": 16,
+   "briefMs": 0,
+   "calls": [],
+   "firstPass": false,
+   "fallback": "no_model"
+  },
+  "core": {
+   "dayLuck": {
+    "stem": {
+     "char": "庚",
+     "tenGod": "편관",
+     "family": "관성",
+     "label": "기",
+     "score": -3
+    },
+    "branch": {
+     "char": "戌",
+     "tenGod": "편재",
+     "family": "재성",
+     "label": "구",
+     "score": -1
+    },
+    "total": "어려움",
+    "method": "라벨 점수",
+    "raw": -4
+   },
+   "relations": {
+    "hits": [
+     {
+      "pos": "일",
+      "kind": "충",
+      "direction": "중립",
+      "strength": 3,
+      "chars": "辰",
+      "fact": "오늘은 나와 가까운 사람 쪽에 작은 변화가 생기기 쉬워요."
+     },
+     {
+      "pos": "시",
+      "kind": "충",
+      "direction": "중립",
+      "strength": 2,
+      "chars": "辰",
+      "fact": "오늘은 앞으로의 계획 쪽에 작은 변화가 생기기 쉬워요."
+     },
+     {
+      "pos": "월",
+      "kind": "육합",
+      "direction": "중립",
+      "strength": 1,
+      "chars": "戌卯"
+     }
+    ],
+    "flags": [
+     "용신 손상: 운 庚(금)이 연간 乙을(를) 극함",
+     "용신 손상: 운 庚이 연간 乙과(와) 합으로 묶음",
+     "중화 사주 → 운의 유불리보다 T존 십신 위주로 볼 것",
+     "운 戌이 원국 辰와 충: 불안정성이 커짐 — 좋은 것도 나쁜 것도 요동, 삶의 근본이 흔들릴 수 있음 — 丑未보다 강하고 마음도 움직임 (카드 020)"
+    ]
+   },
+   "luckEls": {
+    "용": "목",
+    "희": "수"
+   },
+   "need": {
+    "오행": "목",
+    "그룹": "비겁"
+   },
+   "chartType": {
+    "신강약": "중화",
+    "중심기운": "재성"
+   },
+   "context": {
+    "daeun": {
+     "순서": 3,
+     "간지": "壬午",
+     "판정": "유리",
+     "합계": 2,
+     "플래그": [
+      "운 내부 상충: 천간이 지지를 극함(절각)",
+      "중화 사주 → 운의 유불리보다 T존 십신 위주로 볼 것"
+     ]
+    },
+    "seun": {
+     "해": 2026,
+     "간지": "丙午",
+     "판정": "유리",
+     "합계": 1.25,
+     "플래그": [
+      "중화 사주 → 운의 유불리보다 T존 십신 위주로 볼 것"
+     ]
+    },
+    "wolun": {
+     "간지": "己亥",
+     "판정": "주의",
+     "합계": -0.5,
+     "플래그": [
+      "운 내부 상충: 천간이 지지를 극함(절각)",
+      "중화 사주 → 운의 유불리보다 T존 십신 위주로 볼 것"
+     ]
+    },
+    "입춘전": false
+   },
+   "areas": [
+    {
+     "period": "오늘",
+     "area": "직업",
+     "signal": "↓",
+     "why": "'압박과 책임'(편관) 쪽이 내게 이미 넉넉한 쪽이라 과해지기 쉬워요"
+    },
+    {
+     "period": "오늘",
+     "area": "연애",
+     "signal": "↓",
+     "why": "'압박과 책임'(편관) 쪽이 내게 이미 넉넉한 쪽이라 과해지기 쉬워요"
+    },
+    {
+     "period": "이달",
+     "area": "재물",
+     "signal": "↓",
+     "why": "'차곡차곡'(정재) 쪽이 지금 나와 맞지 않아요"
+    },
+    {
+     "period": "올해",
+     "area": "직업",
+     "signal": "→",
+     "why": "'표현과 여유'(식신) 쪽이 그 성격대로 가요"
+    }
+   ],
+   "todayAreaProfile": {
+    "대인": {
+     "strength": -1,
+     "active": true,
+     "mixed": false,
+     "contributions": [
+      {
+       "part": "지지",
+       "tenGod": "편재",
+       "label": "구",
+       "score": -1
+      }
+     ]
+    },
+    "재물": {
+     "strength": -1,
+     "active": true,
+     "mixed": false,
+     "contributions": [
+      {
+       "part": "지지",
+       "tenGod": "편재",
+       "label": "구",
+       "score": -1
+      }
+     ]
+    },
+    "직업": {
+     "strength": -3,
+     "active": true,
+     "mixed": false,
+     "contributions": [
+      {
+       "part": "천간",
+       "tenGod": "편관",
+       "label": "기",
+       "score": -3
+      }
+     ]
+    },
+    "학업": {
+     "strength": 0,
+     "active": false,
+     "mixed": false,
+     "contributions": []
+    },
+    "연애": {
+     "strength": -3,
+     "active": true,
+     "mixed": false,
+     "contributions": [
+      {
+       "part": "천간",
+       "tenGod": "편관",
+       "label": "기",
+       "score": -3
+      }
+     ]
+    },
+    "가족": {
+     "strength": 0,
+     "active": false,
+     "mixed": false,
+     "contributions": []
+    },
+    "건강": {
+     "strength": 0,
+     "active": false,
+     "mixed": false,
+     "contributions": []
+    }
+   },
+   "facts": [
+    "오늘은 '압박과 책임'(편관)과 '기회와 확장'(편재)이 함께 와요.",
+    "'압박과 책임'(편관) 쪽은 내게 이미 넉넉한 책임을 지키는 힘이라 오늘은 과해지기 쉬워요.",
+    "'기회와 확장'(편재) 쪽은 지금 나와 맞지 않는 실속을 챙기는 힘이라 무리하면 쉽게 지쳐요.",
+    "둘을 합치면 오늘은 힘이 드는 편이에요.",
+    "오늘은 나와 가까운 사람 쪽에 작은 변화가 생기기 쉬워요.",
+    "오늘은 앞으로의 계획 쪽에 작은 변화가 생기기 쉬워요.",
+    "오늘은 내게 모자란 내 힘으로 버티는 힘이 더 약해지는 날이라 평소보다 힘이 들 수 있어요."
+   ],
+   "contextFacts": [
+    "지금 10년 단위 운 壬午는 수월한 편이에요.",
+    "지금 10년 단위 운은 겉과 속이 달라요.",
+    "올해 운 丙午는 수월한 편이에요.",
+    "이달 운 己亥는 조심할 편이에요."
+   ],
+   "keywords": {
+    "positive": [],
+    "negative": [
+     "압박과 긴장",
+     "갑작스런 변동",
+     "분주함",
+     "한탕 욕심"
+    ]
+   },
+   "caveats": [],
+   "parts": {
+    "raw": -4,
+    "rel": 0,
+    "ctx": 0.59,
+    "score01": 0.26
+   }
+  },
+  "personal": {
+   "n": 0,
+   "mean": null,
+   "sameGanjiCount": 0,
+   "sameGanjiMean": null,
+   "weight": 0,
+   "score": 0.26,
+   "shift": 0,
+   "overallMean": null
+  },
+  "fitPercent": 0,
+  "generatedAt": "2026-12-02T12:28:24.095Z"
+ },
+ "ganjiKo": "경술",
+ "version": "v5.0",
+ "date": "2026-12-02"
+}

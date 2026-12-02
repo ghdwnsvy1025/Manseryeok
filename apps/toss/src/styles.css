@@ -1,0 +1,10 @@
+/* 사주 일기의 스타일을 그대로 쓴다. Tailwind가 일기 쪽 조각의 클래스를 찾도록 경로를 알려 준다 */
+@import "../../diary/src/app/globals.css";
+@source "../../diary/src";
+@source "./";
+
+/* next/font가 만들어 주던 글꼴 변수 — 여기서는 index.html의 글꼴 링크와 잇는다 */
+:root {
+  --font-song: "Song Myung";
+  --font-gowun: "Gowun Batang";
+}
