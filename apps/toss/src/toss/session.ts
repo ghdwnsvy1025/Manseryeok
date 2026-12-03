@@ -54,13 +54,18 @@ async function open(): Promise<SessionResponse> {
 }
 
 // ---------- AI 고지 (앱인토스: 생성형 AI는 처음 쓸 때 한 번 알린다) ----------
-// 서버가 "이번에 새로 만든 사용자"(isNew)라고 한 기기에 pending을 적어 두고, 고지 화면에서 확인을 누르면 done.
-// 처음 온 날 온보딩 도중에 닫고 다음에 다시 와도(그때는 isNew가 아니다) 고지를 건너뛰지 않게 기기에 남긴다.
+// 고지는 첫 소개(screens/Intro.tsx, 명세 56) 안에 있다 — 3장의 시작 버튼을 누르면 이 기기에 done을 적는다.
+// done이 아닌 기기(처음 온 사람 · 소개 도중 닫은 사람 · 생년월일은 있는데 표시가 없는 다른 기기)는 어떤 화면보다 소개를 먼저 본다(App.tsx의 문).
+// 서버가 "이번에 새로 만든 사용자"(isNew)라고 하면 pending으로 되돌린다 — 모두 지운 뒤 다시 시작한 사람도 처음부터.
 const NOTICE_KEY = "saju-toss-ai-notice";
 let notice: string | null = null;
 
 export function noticePending(): boolean {
   return notice === "pending";
+}
+/** 이 기기에서 AI 고지를 확인했는가 — 아니면 소개부터 */
+export function noticeDone(): boolean {
+  return notice === "done";
 }
 export function markNoticeDone(): void {
   notice = "done";
@@ -93,12 +98,15 @@ export async function startSession(): Promise<SessionInfo> {
   setReopener(async () => {
     await noteOpened(await open());
   });
-  notice = await getItem(NOTICE_KEY);
   // 목은 새로 고칠 때마다 처음 상태로 돌아간다 — 지난 실행의 토큰을 믿지 않는다
   const stored = API_MOCK ? null : await restoreSession();
   if (stored) {
+    notice = await getItem(NOTICE_KEY);
     current = { hasProfile: stored.hasProfile, isNew: false };
     return current;
   }
-  return noteOpened(await open());
+  const res = await open();
+  // 고지 표시는 세션을 연 뒤에 읽는다 — 목(api/mock.ts)은 첫 호출 때 묶음이 올라오며 시작 상태를 기기에 적는다
+  notice = await getItem(NOTICE_KEY);
+  return noteOpened(res);
 }

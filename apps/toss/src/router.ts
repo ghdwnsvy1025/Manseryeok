@@ -1,7 +1,7 @@
 import { createContext, useContext, useSyncExternalStore } from "react";
 
 /**
- * 작은 해시 라우터 (새 의존성 없음). 주소는 `#/`, `#/write?date=…`, `#/onboarding` 꼴.
+ * 작은 해시 라우터 (새 의존성 없음). 주소는 `#/`, `#/write?date=…`, `#/onboarding`, `#/intro`(첫 소개 — 세 장은 한 주소 안에서 넘긴다) 꼴.
  *
  * 토스 내비게이션 바의 뒤로 가기는 브라우저 히스토리를 한 칸 되돌리고, 더 되돌릴 칸이 없으면 미니앱을 닫는다.
  * 그래서 "쌓는 이동"과 "쌓지 않는 이동"을 나눈다 — 히스토리 깊이는 history.state.d에 적어 둔다.

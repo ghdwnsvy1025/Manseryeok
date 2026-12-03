@@ -1,6 +1,7 @@
 // 가짜 서버 (VITE_API_MOCK=1일 때만 묶인다). 메모리 안의 자료로 약속(contract.ts)의 모든 창구를 흉내 낸다.
 // 새로 고치면 처음 상태로 돌아간다. 시작 상태는 주소의 ?mock= 값으로 고른다:
-//   new      처음 온 사람(프로필 없음, isNew) — 기본값
+//   new      처음 온 사람(프로필 없음, isNew) — 기본값. 첫 소개 세 장부터
+//   (그 밖의 값은 첫 소개를 이미 본 기기로 시작한다 — 기기에 고지 표시가 없을 때만 done을 적는다)
 //   ready    프로필과 운세가 있고 오늘 기록은 아직 없음 (어제 기록 + 어젯밤 쪽지 있음)
 //   written  오늘 기록까지 있음
 //   empty    프로필과 운세는 있고 기록은 하나도 없음 (나 탭의 "첫 기록" 카드)
@@ -105,6 +106,12 @@ function seed(): void {
   if (scenario === "new") {
     db.isNew = true;
     return;
+  }
+  // 이미 쓰던 사람의 시작 상태: 첫 소개(AI 고지)를 본 기기. 기기에 표시가 이미 있으면(pending 포함) 그대로 둔다 — "생년월일은 있는데 고지 표시가 없는 기기"를 시험할 수 있게
+  try {
+    if (window.localStorage.getItem("saju-toss-ai-notice") === null) window.localStorage.setItem("saju-toss-ai-notice", "done");
+  } catch {
+    /* 저장소 없음 */
   }
   const p = buildProfile({ gender: "female", calendar: "solar", birthYear: 1995, birthMonth: 3, birthDay: 15, birthHour: 10, birthMinute: 30, city: "seoul" });
   if (p.ok) db.profile = p.view;
