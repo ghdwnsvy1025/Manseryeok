@@ -4,7 +4,8 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ensureUserRow } from "../db";
-import { TossExchangeNotImplementedError, TossHttpError, TossNotConfiguredError } from "./errors";
+import { TossHttpError } from "./errors";
+import { exchangeAuthCode as exchangeWithToss, type ExchangeDeps } from "./exchange";
 import type { SessionRequest } from "./contract";
 
 const TABLE = "night_toss_users";
@@ -12,7 +13,7 @@ const TABLE = "night_toss_users";
 /** 개발용 가짜 식별키: 영문·숫자·밑줄·붙임표 1~64자 */
 const DEV_KEY = /^[A-Za-z0-9_-]{1,64}$/;
 /**
- * authCode: 공백 없는 ASCII 8~512자. 실제 꼴은 토스 문서로 확인하기 전이라 좁게 잡지 않는다 —
+ * authCode: 공백 없는 ASCII 8~512자. 토스 문서는 코드의 꼴·길이를 밝히지 않아(문자열이라고만) 좁게 잡지 않는다 —
  * 여기서는 터무니없는 입력(빈 값, 아주 긴 값, 제어문자)만 토스 서버에 가기 전에 거른다.
  */
 const AUTH_CODE = /^[\x21-\x7e]{8,512}$/;
@@ -23,20 +24,11 @@ export function devAuthAllowed(env: Record<string, string | undefined> = process
 }
 
 /**
- * 토스 서버와의 교환: 1회용 authCode → 사용자 식별키. 토스 서버 호출은 이 함수 하나에만 둔다.
- *
- * TODO(mTLS 인증서 발급 뒤): 공식 문서대로 구현한다.
- *   https://developers-apps-in-toss.toss.im/guide/authentication/anonymous-key-auth-code
- * 문서를 보고 채울 것: 부를 주소, 요청 본문 꼴, 응답에서 식별키가 든 자리, 실패 응답(만료·이미 쓴 코드)의 구분.
- * 인증서는 환경변수 TOSS_MTLS_CERT · TOSS_MTLS_KEY(PEM)로 받는다. 주소나 요청 꼴을 추측해 적지 않는다.
- * 만료·이미 쓴 코드는 TossHttpError(401)로 바꿔 던질 것 — 클라이언트가 코드를 새로 받아 다시 연다.
+ * 토스 서버와의 교환: 1회용 authCode → 사용자 식별키(anonKey). 토스 서버 호출(mTLS)은 exchange.ts 하나에만 둔다.
+ * 인증서는 환경변수 TOSS_MTLS_CERT · TOSS_MTLS_KEY. 유효하지 않은 코드(만료·이미 씀)는 TossHttpError(401).
  */
-export async function exchangeAuthCode(code: string): Promise<string> {
-  void code;
-  const cert = process.env.TOSS_MTLS_CERT;
-  const key = process.env.TOSS_MTLS_KEY;
-  if (!cert || !key) throw new TossNotConfiguredError("TOSS_MTLS_CERT · TOSS_MTLS_KEY가 없다");
-  throw new TossExchangeNotImplementedError();
+export async function exchangeAuthCode(code: string, deps: ExchangeDeps = {}): Promise<string> {
+  return exchangeWithToss(code, deps);
 }
 
 /**

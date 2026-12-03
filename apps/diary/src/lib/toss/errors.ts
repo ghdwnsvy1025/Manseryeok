@@ -12,7 +12,7 @@ export class TossHttpError extends Error {
   }
 }
 
-/** 토스 서버와의 교환(mTLS)이 아직 설정되지 않았다 — 인증서 환경변수가 없다 */
+/** 토스 서버와의 교환(mTLS)이 아직 설정되지 않았다 — 인증서 환경변수가 없거나 PEM이 아니다 */
 export class TossNotConfiguredError extends Error {
   constructor(what: string) {
     super(`앱인토스 교환이 아직 설정 전이다: ${what}`);
@@ -20,7 +20,7 @@ export class TossNotConfiguredError extends Error {
   }
 }
 
-/** 인증서는 있는데 교환 코드가 아직 없다 (identity.ts exchangeAuthCode의 TODO) */
+/** 교환 코드가 없던 때의 오류. 2026-12-03 exchange.ts 구현 뒤로는 던지는 곳이 없다 (http.ts의 갈래만 남아 있다) */
 export class TossExchangeNotImplementedError extends Error {
   constructor() {
     super("앱인토스 authCode 교환이 아직 구현되지 않았다");

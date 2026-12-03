@@ -9,7 +9,7 @@ vi.mock("@/lib/supabase/admin", () => ({ adminClient: () => db.client }));
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { POST } from "@/app/api/toss/session/route";
 import type { SessionResponse } from "@/lib/toss/contract";
-import { TossExchangeNotImplementedError, TossHttpError, TossNotConfiguredError } from "@/lib/toss/errors";
+import { TossHttpError, TossNotConfiguredError } from "@/lib/toss/errors";
 import { devAuthAllowed, exchangeAuthCode, isTossUser, resolveTossUser, tossKeyFromSessionRequest } from "@/lib/toss/identity";
 import { TOKEN_TTL_SEC, verifyToken } from "@/lib/toss/token";
 
@@ -169,12 +169,15 @@ describe("동시에 두 번 불려도 사용자는 하나", () => {
 });
 
 describe("authCode", () => {
-  test("인증서 환경변수가 없으면 exchangeAuthCode는 '아직 설정 전' 오류, 있으면 '아직 구현 전' 오류 — 둘이 구별된다", async () => {
-    await expect(exchangeAuthCode("some-auth-code")).rejects.toBeInstanceOf(TossNotConfiguredError);
+  // 2026-12-03: 교환이 구현돼 '아직 구현 전' 오류는 없어졌다. 값이 있어도 PEM이 아니면 토스 서버에 가지 않고 '아직 설정 전'이다 (교환 자체는 toss-exchange.test.ts)
+  test("인증서 환경변수가 없거나 PEM이 아니면 exchangeAuthCode는 '아직 설정 전' 오류 — 토스 서버에 가지 않는다", async () => {
+    const send = vi.fn();
+    await expect(exchangeAuthCode("some-auth-code", { send })).rejects.toBeInstanceOf(TossNotConfiguredError);
     process.env.TOSS_MTLS_CERT = "cert";
-    await expect(exchangeAuthCode("some-auth-code")).rejects.toBeInstanceOf(TossNotConfiguredError);
+    await expect(exchangeAuthCode("some-auth-code", { send })).rejects.toBeInstanceOf(TossNotConfiguredError);
     process.env.TOSS_MTLS_KEY = "key";
-    await expect(exchangeAuthCode("some-auth-code")).rejects.toBeInstanceOf(TossExchangeNotImplementedError);
+    await expect(exchangeAuthCode("some-auth-code", { send })).rejects.toBeInstanceOf(TossNotConfiguredError);
+    expect(send).not.toHaveBeenCalled();
   });
 
   test("창구: 설정 전이면 500 + 일반 문구, 사용자를 만들지 않는다", async () => {

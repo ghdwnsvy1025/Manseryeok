@@ -1,6 +1,6 @@
 import { defineConfig } from "@apps-in-toss/web-framework/config";
 
-// 앱인토스 기술 시험 (2026-12-02). appName은 콘솔에 등록하면 바꿀 수 없다 — 아직 임시 이름이다.
+// 앱인토스 기술 시험 (2026-12-02). appName은 콘솔에 등록한 이름(2026-12-03)이다 — 바꿀 수 없다.
 export default defineConfig({
   appName: "sajucow-diary",
   permissions: [],
