@@ -226,7 +226,8 @@ export function calculateApproxDaeunStartDate(
   startAge: DaeunStartAge
 ): Date {
   const result = new Date(birthDateTime);
-  result.setDate(result.getDate() + Math.round(startAge.totalTraditionalDays));
+  // 2026-12-05(주인 결정): 대운이 바뀌는 날은 실제 달력 햇수로(1년 = 365.2425일). 예전에는 1년을 360일로 쳐서 시작 나이 × 약 5일만큼 이르게 나왔다. 사주 코어(core/src/birth.ts)와 같은 셈
+  result.setDate(result.getDate() + Math.round(startAge.decimalYears * 365.2425));
   return result;
 }
 
