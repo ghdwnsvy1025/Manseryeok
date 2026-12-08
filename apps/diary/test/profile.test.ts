@@ -51,7 +51,18 @@ describe("validateProfile 순서와 field", () => {
       expect(r.error).not.toMatch(/1900-2100|해주세요/);
     }
     expect(validateProfile({ ...good, birthYear: "1900" }).ok).toBe(true);
-    expect(validateProfile({ ...good, birthYear: "2100" }).ok).toBe(true);
+    // 2100은 범위 안이지만 아직 오지 않은 날이라 아래 "앞날" 검사에 걸린다
+    expect(failOf({ ...good, birthYear: "2100" }).error).toBe("아직 오지 않은 날이에요. 태어난 날을 확인해 주세요.");
+  });
+
+  test("앞날(한국 시각 오늘보다 뒤)은 받지 않는다 — 양력 · 음력 모두 (2026-12-07 점검)", () => {
+    const future = failOf({ ...good, birthYear: "2030" });
+    expect(future.field).toBe("date");
+    expect(future.error).toBe("아직 오지 않은 날이에요. 태어난 날을 확인해 주세요.");
+    expect(failOf({ ...good, calendar: "lunar", birthYear: "2030" }).field).toBe("date");
+    // 어제는 된다
+    const y = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10).split("-");
+    expect(validateProfile({ ...good, calendar: "solar", birthYear: y[0], birthMonth: String(Number(y[1])), birthDay: String(Number(y[2])) }).ok).toBe(true);
   });
 
   test("2월 30일은 '2월 30일은 없는 날이에요' (field date)", () => {

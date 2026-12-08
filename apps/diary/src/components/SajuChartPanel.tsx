@@ -194,7 +194,8 @@ export function SajuChartPanel({ chart, ganjiKo, faceSrc, open, birth }: Props) 
                 <dt>다음 대운</dt>
                 <dd>
                   <span className="text-ganji">{chart.daeun.next.ganjiKo}</span>
-                  <span className="text-muted">, {chart.daeun.next.age}세부터</span>
+                  {/* 2026-12-07 주인 결정: "37.1세"처럼 소수점 나이는 낯설다 — 그 해에 들어서는 나이(내림)로 */}
+                  <span className="text-muted">, {Math.floor(chart.daeun.next.age)}세부터</span>
                 </dd>
               </div>
             )}

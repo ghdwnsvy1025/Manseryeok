@@ -51,9 +51,9 @@ export function StatsSummary({ h, fitPercent, stems, branches, elements, moods, 
         {/* v3.35: 날짜 자리 = 빈 도장판 칸(키트 stamp-board-cell-empty), 열리는 것은 15px 먹색. 모양은 .first-record__* */}
         <ol className="first-record__ladder flex flex-col text-[15px]">
           {[
-            ["1일", "달력과 카드에 첫 도장"],
+            // 2026-12-05 주인: 글자별 내 행복도는 기록 1일부터 연다 (전에는 3일)
+            ["1일", "첫 도장과 글자별 내 행복도"],
             ["2일", "행복도 그래프"],
-            ["3일", "글자별 내 행복도"],
             ["7일", "나는 언제 행복했지?"],
           ].map(([day, what]) => (
             <li key={day} className="first-record__step flex">
@@ -117,19 +117,18 @@ export function StatsSummary({ h, fitPercent, stems, branches, elements, moods, 
           )}
         </div>
 
-        {/* 글자별 내 행복도 — 천간·지지·오행 한 판 (Q6 = A). 기록 3건 전엔 아무것도 그리지 않는다.
+        {/* 글자별 내 행복도 — 천간·지지·오행 한 판 (Q6 = A). 기록 1일부터 그린다
+            (2026-12-05 주인 "하루 등록해도 볼 수 있게": 전에는 3일 전엔 그리지 않았다. 하루뿐이면 막대가 천간 · 지지 · 오행에 하나씩만 선다).
             명세 52(앱 주인 "글자별 행복도가 중요한데"): 그래프 다음다음으로 올렸다. 풀이 한 줄 + 줄 이름(평균 / 기록한 날) + 칸을 누르면 글자 낱장 */}
-        {h.total < 3 ? null : (
-          <div className="glyph-card card-frame card-light card-paper flex flex-col gap-5 px-5 py-4">
-            <div>
-              <p className="text-[15px] font-bold">글자별 내 행복도</p>
-              <p className="glyph-card__how">그 글자가 든 날의 내 행복도 평균이에요. 칸을 누르면 그날들에 있었던 일이 보여요</p>
-            </div>
-            <Bars title="천간" items={stems} kind="stem" />
-            <Bars title="지지" items={branches} kind="branch" />
-            <Bars title="오행" items={elements} element kind="element" />
+        <div className="glyph-card card-frame card-light card-paper flex flex-col gap-5 px-5 py-4">
+          <div>
+            <p className="text-[15px] font-bold">글자별 내 행복도</p>
+            <p className="glyph-card__how">그 글자가 든 날의 내 행복도 평균이에요. 칸을 누르면 그날들에 있었던 일이 보여요</p>
           </div>
-        )}
+          <Bars title="천간" items={stems} kind="stem" />
+          <Bars title="지지" items={branches} kind="branch" />
+          <Bars title="오행" items={elements} element kind="element" />
+        </div>
 
         <div className="card-frame card-light card-paper px-5 py-4">
           <div className="flex items-baseline justify-between">

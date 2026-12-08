@@ -4,6 +4,7 @@ import { fromBirth, toKo } from "@saju/core-rules";
 import type { Validation } from "./entry";
 import { CITIES, type CityId } from "./cities";
 import { toBirthInput } from "./fortune/core";
+import { todayKST } from "./time";
 
 export { CITIES, type CityId };
 
@@ -78,6 +79,12 @@ export function dateExists(calendar: "solar" | "lunar", year: number, month: num
   }
 }
 
+/** 있는 날(dateExists 통과)을 양력 "YYYY-MM-DD"로 — 음력은 엔진으로 바꾼다 */
+function solarYmd(calendar: "solar" | "lunar", year: number, month: number, day: number, isLeapMonth: boolean): string {
+  const s = calendar === "solar" ? { year, month, day } : lunarToSolar(year, month, day, isLeapMonth).outputSolar;
+  return `${s.year}-${String(s.month).padStart(2, "0")}-${String(s.day).padStart(2, "0")}`;
+}
+
 /** 이름 한 칸 검증 (온보딩·설정 "이름" 공용, B4). 앞뒤 공백을 지운 1~40자 */
 export function validateName(raw: unknown): { ok: true; value: string } | { ok: false; error: string } {
   const name = typeof raw === "string" ? raw.trim() : "";
@@ -107,6 +114,10 @@ export function validateProfile(raw: Record<string, unknown>): ProfileValidation
   if (birthDay === null || birthDay < 1 || birthDay > 31) return fail("date", "태어난 날을 확인해 주세요.");
   if (!dateExists(calendar, birthYear, birthMonth, birthDay, isLeapMonth)) {
     return fail("date", `${calendar === "lunar" ? "음력 " : ""}${isLeapMonth ? "윤" : ""}${birthMonth}월 ${birthDay}일은 없는 날이에요.`);
+  }
+  // 2026-12-07 점검: 아직 오지 않은 날(예: 2030년)도 받아 일주·운세를 만들었다. 오늘(한국 시각)보다 뒤면 막는다
+  if (solarYmd(calendar, birthYear, birthMonth, birthDay, isLeapMonth) > todayKST()) {
+    return fail("date", "아직 오지 않은 날이에요. 태어난 날을 확인해 주세요.");
   }
 
   const timeUnknown = raw.timeUnknown === "on" || raw.timeUnknown === true;

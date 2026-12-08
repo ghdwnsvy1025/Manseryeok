@@ -204,6 +204,12 @@ function PersonalCompare({ personal, fortune, hasRecall = false, numbers = true 
 const monthDay = (iso: string) => `${Number(iso.slice(5, 7))}월 ${Number(iso.slice(8, 10))}일`;
 
 /**
+ * 경향 줄의 따옴표 안 말. 단계 말에 축 이름이 이미 들어 있으면("말 많이 함", "생각 많았음") 축 이름을 붙이지 않는다 —
+ * "말·표현 말 많이 함", "생각 생각 많았음"처럼 겹치던 것 (2026-12-07 점검). 그 밖은 그대로 "돈 많이 나감", "책임 무거웠음"
+ */
+const tendWords = (axis: string, word: string): string => (word.includes(axis.split("·")[0]!) ? word : `${axis} ${word}`);
+
+/**
  * 인장안(명세 41) "내 기록으로 본 오늘" 아래 지난 기록 두 칸 줄 — 같은 날 | 그날의 행복도·기분·있었던 일, 이런 날 | 경향 한 줄.
  * 가운뎃점 대신(톤 v3.13) 날짜는 위 한 줄, 행복도 · 기분 · 있었던 일은 16px 간격으로 띄운 무리 셋(무리 안 여럿은 쉼표). 빈 무리는 빠진다
  */
@@ -235,7 +241,7 @@ function RecallRows({ recall }: { recall: FortuneRecall }) {
           <ul className="fc-row__text fc-recall__list">
             {recall.tendency.map((t) => (
               <li key={t.family} className="break-keep">
-                {joinDots(t.familyWord)}이 온 날 {t.n}번 중 {t.count}번 ‘{t.axisLabel} {t.word}’
+                {joinDots(t.familyWord)}이 온 날 {t.n}번 중 {t.count}번 ‘{tendWords(t.axisLabel, t.word)}’
               </li>
             ))}
           </ul>
@@ -294,7 +300,7 @@ function MineBlock({ recall }: { recall: FortuneRecall }) {
                 {recall.tendency.map((t) => (
                   <li key={t.family} className="break-keep">
                     {/* 닫는 따옴표와 어미 사이에 낱말 이음표(U+2060) — 좁은 폭에서 "이었어요"만 다음 줄로 떨어지지 않게 */}
-                    {t.n}번 중 {t.count}번 ‘{t.axisLabel} {t.word}’{"⁠"}
+                    {t.n}번 중 {t.count}번 ‘{tendWords(t.axisLabel, t.word)}’{"⁠"}
                     {batchim(t.word) ? "이었어요" : "였어요"}
                   </li>
                 ))}
@@ -707,8 +713,9 @@ export function FortuneCard({ fortune, ganjiKo, canVote, vote, defaultOpen, vers
               (canVote || version) && (
                 <div className="fc-section fc-foot">
                   {canVote && <VoteButtons date={fortune.date} initial={vote} />}
-                  {/* 2026-12-02 출시 전 점검: AI가 쓴 글이라는 것과 재미 · 참고용이라는 고지. 버전 줄과 같은 글자 */}
-                  <p className="fortune-version fc-version">사주 계산을 바탕으로 AI가 쓴 글이에요</p>
+                  {/* 2026-12-02 출시 전 점검: AI가 쓴 글이라는 고지. 버전 줄과 같은 글자.
+                      2026-12-05 주인: "재미"가 아니라 사주카우의 관법으로 간단히 보는 것이라고 */}
+                  <p className="fortune-version fc-version">사주카우의 관법으로 보고 AI가 간단히 풀어 쓴 글이에요</p>
                   {version && <p className="fortune-version fc-version">운세 계산 {version}</p>}
                 </div>
               )
@@ -719,7 +726,7 @@ export function FortuneCard({ fortune, ganjiKo, canVote, vote, defaultOpen, vers
 
                 {/* v3.14: 누르는 즉시 바뀌고 카드가 접히지 않는다 (클라이언트 컴포넌트) */}
                 {canVote && <VoteButtons date={fortune.date} initial={vote} />}
-                <p className="fortune-version mt-3 text-right text-[12px] text-muted">사주 계산을 바탕으로 AI가 쓴 글이에요</p>
+                <p className="fortune-version mt-3 text-right text-[12px] text-muted">사주카우의 관법으로 보고 AI가 간단히 풀어 쓴 글이에요</p>
                 {version && <p className="fortune-version mt-1 text-right text-[12px] text-muted">운세 계산 {version}</p>}
               </>
             )}
