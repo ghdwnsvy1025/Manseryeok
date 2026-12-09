@@ -291,3 +291,20 @@ export interface MeResponse {
   profile: ProfileView | null;
   me: MeView | null;
 }
+
+// ---------- 이용 통계 (2026-12-09, 토스 2판부터) ----------
+/** 이벤트 하나. props 값은 글자 · 숫자 · 참거짓 · null만, 이름이 생년월일 · 시각 꼴이면 서버가 지운다(lib/analytics/core.ts BLOCK) */
+export interface TrackEvent {
+  /** 소문자 snake_case (docs/측정.md). $는 $pageview만 */
+  event: string;
+  props?: Record<string, string | number | boolean | null>;
+  /** 일어난 때(ms, Date.now()). 없거나 하루보다 오래면 받은 때로 */
+  at?: number;
+}
+/**
+ * POST /api/toss/track — 미니앱이 모아 둔 이벤트를 보낸다. 답은 204(본문 없음).
+ * 서버가 걸러 PostHog(Default project, app = "diary-toss")로 옮긴다 — lib/toss/track.ts. 1판은 부르지 않는다.
+ */
+export interface TrackRequest {
+  events: TrackEvent[];
+}
