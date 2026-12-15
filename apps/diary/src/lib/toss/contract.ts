@@ -17,6 +17,7 @@ import type { ProfileField } from "@/lib/profile";
 import type { Areas } from "@/lib/entry";
 import type { CalendarMonth } from "@/lib/calendar";
 import type { SajuChart } from "@/lib/saju/chart";
+import type { YearFlow } from "@/lib/saju/yearFlow";
 import type { FortuneAccuracy, MoodCount, SeriesPoint, Streak, Unlock } from "@/lib/stats/extra";
 import type { Bucket, GanjiCell, Highlights } from "@/lib/stats/ganji";
 import type { ForecastVersus, HappyWhen } from "@/lib/stats/insight";
@@ -240,6 +241,10 @@ export interface MeSaved {
   recentHappiness: number[];
   /** 같은 저장을 두 번 터뜨리지 않는 열쇠의 뒷부분(행복도|기분|메모|약속). 화면이 앞에 날짜 · 시각을 붙인다 */
   signatureTail: string;
+  /** 명세 65: 그날 아침 운세의 headline(운세 캐시가 없으면 null — 팡에 줄째 없음) */
+  morning: string | null;
+  /** 명세 65: 기록 7일까지 남은 날(INSIGHT_UNLOCK_DAYS − 기록 수). 0이면 오늘 열림, 음수면 이미 열림 */
+  unlockLeft: number;
 }
 export interface MeView {
   /** 물음 인장 둘(기록 7일부터): 열렸는지, 남은 날 수, 문턱 */
@@ -249,6 +254,8 @@ export interface MeView {
   streak: Streak;
   /** 만세력 한 판(명식 · 다섯 힘 · 용신 · 신살 · 대운) */
   chart: SajuChart;
+  /** 명세 67 2판: "올해 흐름" 낱장(12월은 다음 해). 이름 + 좋은 것/조심할 것 영역 + 절기 달 12개(좋음 · 보통 · 조심) — 점수 숫자 없음. 원국 계산이 실패하면 null */
+  yearFlow: YearFlow | null;
   /** 오늘 다음 날부터 30일(다음 달 말일까지)의 좋을 날 · 조심할 날 셋씩, 달력 도장 */
   forecast: { best: MeForecastCard[]; worst: MeForecastCard[]; marks: Record<string, "best" | "worst"> };
   /** 달력: 보여 줄 달과 그 달의 날들(앞날 빼고) */

@@ -56,8 +56,9 @@ export function DaySheet({
   records: DayRecord[];
   /** 지금 달력에 보이는 달의 날들(기록 없는 날도 일진 이름이 있다) */
   days: Record<string, DayInfo>;
-  forecast?: Record<string, "best" | "worst">;
-  forecastCards?: { best: ForecastCard[]; worst: ForecastCard[] };
+  /** 앞날의 좋을 날 (명세 60 → 66: 좋을 날만 받는다) */
+  forecast?: Record<string, "best">;
+  forecastCards?: { best: ForecastCard[] };
   today: string;
   writeHref?: string;
 }) {
@@ -70,7 +71,7 @@ export function DaySheet({
   const saved = params.get("saved");
 
   const byDate = useMemo(() => new Map(records.map((r) => [r.date, r])), [records]);
-  const cards = useMemo(() => [...(forecastCards?.best ?? []), ...(forecastCards?.worst ?? [])], [forecastCards]);
+  const cards = useMemo(() => forecastCards?.best ?? [], [forecastCards]);
 
   /** 주소의 ?d=를 낱장과 맞춘다(지난 날만). 새로고침해도 같은 날 */
   const syncUrl = useCallback(
@@ -186,7 +187,7 @@ export function DaySheet({
               <img src={card.faceSrc} alt="" width={48} height={48} className="cal-forecast__face" />
               <div className="cal-forecast__text">
                 <p className="cal-forecast__top">
-                  <span className="cal-forecast__seal">{forecast[date] === "worst" ? "조심할 날" : "좋을 날"}</span>
+                  <span className="cal-forecast__seal">좋을 날</span>
                   <span className="cal-forecast__date">사주로 본 예상이에요</span>
                 </p>
                 <p className="cal-forecast__reason">{card.reason}</p>

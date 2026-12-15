@@ -13,7 +13,7 @@
   --color-line: #5b6134;           /* 괘선 — divider 선 색 */
   --color-frame: #767b3c;          /* 녹갈색 테두리 — card-frame 지배색 */
   --color-ink: #2b2417;            /* 본문 먹색 */
-  --color-muted: #6f6047;          /* 보조 글 */
+  --color-muted: #63553d;          /* 보조 글 — 명세 59 → 66: #6f6047(눌린 칸 위 4.12:1)에서 한 단계 진하게. 한지 5.49 · 카드 종이 6.18 · 눌린 칸 4.89 : 1 */
   --color-faint: #9b8b6b;          /* 더 흐린 글 */
   --color-gold: #d8a332;           /* 행동 버튼 하나, 점수 눈금 — gold-wash 평균색 */
   --color-gold-ink: #2b1f05;       /* 금색 위 글자 */
@@ -1052,6 +1052,54 @@ details[open] > .fortune-body {
   animation: saved-in 300ms ease-out 450ms both;
 }
 
+/* ── v3.65 저장 팡: 그날 운세 한 줄 + 첫 주 안내 (명세 65, 2026-12-15) ─────────────────────────────
+   둘 다 .burst-text 안, 설명 줄(.burst-caption) 아래 — 같은 saved-in 전환으로 함께 나타난다(새 keyframe 없음).
+   운세 줄: 위에 짧은 붓 괘선 한 줄(키트 divider, .rule과 같은 재료 · 폭 56px)이 "내 하루"와 "그날 운세"를 한 단계 떼어 놓는다.
+   머리 13px muted, 본문 송명 18px 먹(아침 운세 카드 제목 .fortune-headline과 같은 목소리 — 큰 글 22px보다 한 단계 작게. 보통 한두 줄, 40자를 꽉 채운 날만 세 줄 — 말줄임으로 자르지 않는다). 견주는 기호 · 단계 말 · 금색 없음.
+   첫 주 안내: 13px muted 한 줄. 운세 줄이 없는 날에도 같은 간격으로 설명 줄 아래에 붙는다 */
+.burst-morning {
+  display: block;
+  margin-top: 12px;
+  word-break: keep-all;
+}
+.burst-morning::before {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 6px;
+  margin: 0 auto 10px;
+  background: url("/ui/divider-clean.png") center / 100% 100% no-repeat;
+  opacity: 0.85;
+}
+.burst-morning__label {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-muted);
+}
+.burst-morning__text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  margin-top: 2px;
+  font-family: var(--font-serif);
+  font-size: 18px;
+  line-height: 1.4;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.burst-unlock {
+  display: block;
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-muted);
+  word-break: keep-all;
+}
+
 /* ── v3.7 점수 붓바탕 (운세 카드 머리) ──────────────────────────────────── */
 
 /* v3.36 (명세 32): 밴드 단어(송명 22px)는 작은 붓 자국 위에, 점수 "5.7 / 10"(15px muted)은 그 옆 한 줄 — 왼쪽 정렬.
@@ -1412,23 +1460,7 @@ details[open] > .fortune-body {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.hchart__key {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.hchart__key::before {
-  content: "";
-  display: inline-block;
-  flex: none;
-}
-/* 범례 v3.51: 내 행복도 = 굵은 선(.hchart__key--line, 아래 v3.51 절), 예상 = 같은 색 가늘고 옅은 선 */
-.hchart__key--fortune::before {
-  width: 16px;
-  height: 0;
-  border-top: 1.25px solid var(--color-line);
-  opacity: 0.45;
-}
+/* (범례의 색 견본 .hchart__key*는 v3.63에서 지웠다 — 칸마다 이름표 .hchart__name이 있다) */
 
 /* 글자별 내 행복도 — 세로 막대. 트랙 paper-3 아래 정렬, fill 금빛(오행 줄은 오행 색) */
 .bars__title {
@@ -3370,13 +3402,7 @@ input:checked + .entry-happy__stamp::before,
   stroke-width: 1;
   opacity: 0.45;
 }
-/* 행복도 선의 종이색 테: 예상 선과 겹치는 곳에서 예상 선을 끊어 행복도가 먼저 읽힌다 */
-.hchart__halo {
-  stroke: var(--color-paper-2);
-  stroke-width: 5.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
+/* (행복도 선의 종이색 테 .hchart__halo는 v3.63에서 지웠다 — 운세 선이 아래 띠로 내려가 겹칠 일이 없다) */
 
 /* 6. 나 — 영역별 행복도 막대: 이름 58px · 트랙(옅은 녹갈) · 평균(송명 15px) · 매긴 날 수(12px). 채움은 네 단계 색, 매긴 날 없는 영역은 흐리게 */
 .area-bars__list {
@@ -7550,12 +7576,6 @@ dialog.sheet::backdrop {
 .hchart__peak[data-kind="lo"]::before {
   background: var(--color-seal);
 }
-.hchart__key--line::before {
-  width: 16px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--color-line);
-}
 /* 자세한 통계 서랍 안 그래프: 달력 아래 한 덩어리였던 때의 −8px 당김을 푼다 */
 .more-stats .hchart-wrap {
   margin-top: 0;
@@ -9341,21 +9361,13 @@ button.bars__col:active .bars__track {
    새 그림 · 새 토큰 · 새 모션 없음. 신살 기호는 인라인 SVG 붓선(SajuSinsalCards) */
 
 /* 1. 운세 선: 간지 남색(ganji) 1.5px 실선 — 옅게 하지 않는다. 카드 종이 위 대비 8.9:1(바탕 한지 7.9:1), 행복도 녹갈(5.6:1)과 색으로, 흑백에서는 굵기(2 : 1.5)와 짙기로 갈린다.
-   뒤에 깔리고 행복도 선이 종이색 테(.hchart__halo) 위에. 운세 점수 숫자는 어디에도 없다 */
+   v3.63부터 행복도 칸이 아니라 그 아래 운세 띠에 따로 그린다(맨 아래 v3.63 절). 운세 점수 숫자는 어디에도 없다 */
 .hchart__fortune {
   stroke: var(--color-ganji);
   stroke-width: 1.5;
   opacity: 1;
 }
-.hchart__key--fortune::before {
-  width: 16px;
-  height: 1.5px;
-  border-top: 0;
-  border-radius: 1px;
-  background: var(--color-ganji);
-  opacity: 1;
-}
-/* 범례: 첫 줄 = 내 행복도 · 운세, 둘째 줄 = 풀이 한 줄(왼쪽) + 누르기 안내(오른쪽 끝) */
+/* 범례(v3.63): 색 견본 없이 풀이 한 줄 + 누르기 안내, 한 줄씩 */
 .hchart__legend[data-two] {
   row-gap: 4px;
 }
@@ -9954,4 +9966,851 @@ input:checked + .pick--mood[data-tone="pos"] {
 .axis__tags > .pick-slot:last-child > .pick--sub {
   border-top-right-radius: 6px;
   border-bottom-right-radius: 6px;
+}
+
+/* ── v3.59 기록이 비었을 때 · "자세히" 고른 칸은 녹색 (명세 55, 2026-11-21) ──────────────────────────────
+   앱 주인 "자세히 선택하는 부분에선 색깔을 초록색이나 다른 색으로 구별해 줘" · "기록이 비었을 때 … 어떻게 구현하고 표시를 할지".
+   원칙: **나무라지 않는다.** 빈 날은 숙제가 아니다 — "지금 채울 수 있다"는 것만 조용히 알린다. 새 그림 · 새 토큰 · 새 모션 없음 */
+
+/* 1. 쓰기 "자세히": 펼친 세부 낱말의 고른 칸 = 이끼 녹색 면(moss) + 종이색 글자(5.3:1). 세 칸 자의 고른 칸은 밤 남색 그대로 — 두 층이 색으로 갈린다(자 = 남색, 세부 = 녹색).
+   축 이름 아래 "자세히 / 접기" 옆의 숫자도 세부 낱말을 센 수라 녹색 */
+input:checked + .pick--sub {
+  border-color: var(--color-moss);
+  background: var(--color-moss);
+  color: var(--color-paper-2);
+}
+.axis__more-head .entry-count {
+  color: var(--color-moss);
+}
+
+/* 2. 달력: 오늘의 1~7일 전 가운데 빈 칸(data-fillable)에만 작은 "+" — 숫자 아래 가운데, 13px 녹갈 75%. 칸 테는 그대로(점선 · 색 면 없음).
+   풀이 줄에 "+ 지금 채울 수 있어요"(그 달에 + 칸이 있을 때만) */
+.cal__cell[data-fillable] {
+  position: relative;
+}
+.cal__plus {
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  transform: translateX(-50%);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1;
+  color: color-mix(in srgb, var(--color-frame) 75%, transparent);
+  pointer-events: none;
+}
+.cal__cell[data-fillable] .cal__day {
+  transform: translateY(-4px);
+}
+.cal__legend-plus {
+  white-space: nowrap;
+}
+
+/* 3. 오늘 화면의 한 줄 `.missed-line`: 글자 한 줄뿐(새 카드 · 면 · 아이콘 없음). 14px muted, 링크만 밑줄(먹).
+   어제가 비었을 때 = 금색 버튼 아래(오늘 썼으면 오늘 기록 카드 맨 아래), 오래 비웠다 돌아온 날 = 제목 위 인사 */
+.missed-line {
+  margin: 14px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-muted);
+  text-align: center;
+  word-break: keep-all;
+}
+.missed-line--back {
+  margin: 0 0 8px;
+  text-align: left;
+}
+.missed-line__link {
+  position: relative;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-frame) 70%, transparent);
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+.missed-line__link::after {
+  content: "";
+  position: absolute;
+  inset: -12px -8px;
+}
+.missed-line__link:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+/* ── v3.63 자세한 통계 그래프: 행복도 칸과 운세 띠를 위아래로 (명세 63, 2026-12-09) ──────────────────────────────
+   앱 주인 "그래프 겹쳐져 있는 부분이 이상해" → 위아래로 나누기. 위 칸 = 행복도(그대로), 아래 = 운세 띠(선 하나, 세로축 숫자 없음, 바닥 괘선 한 줄),
+   날짜 축은 띠 아래 한 번만. 범례의 색 견본 대신 칸마다 이름표. 좌표는 HappinessChart.tsx(BAND · H2). 새 그림 · 새 토큰 · 새 모션 없음 */
+
+/* 1. 칸 이름표 `.hchart__name`: 12px muted 한 줄. 위 칸 것은 그림 위 한 줄(그림 위 띠는 도장과 읽기 값의 자리),
+      아래 칸 것 `--band`는 띠 왼쪽 위에 발을 붙인다(자리는 인라인 left · bottom) */
+.hchart__name {
+  margin: 0 0 2px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--color-muted);
+  white-space: nowrap;
+}
+.hchart__name--band {
+  position: absolute;
+  margin: 0;
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* 2. 건드린 날의 운세 띠 자리: 숫자 없이 남색 점 하나(종이색 테 1px) */
+.hchart__cursor circle.hchart__cursor-fortune {
+  fill: var(--color-ganji);
+  stroke: var(--color-paper-2);
+  stroke-width: 1;
+}
+
+/* 3. 도장 옆 날짜: 글자 둘레에 종이색 번짐 — 선이 지나가도 글자가 먼저 읽힌다. 글자색은 보조 글 그대로 */
+.hchart__peak-date {
+  text-shadow:
+    1px 0 0 var(--color-paper-2),
+    -1px 0 0 var(--color-paper-2),
+    0 1px 0 var(--color-paper-2),
+    0 -1px 0 var(--color-paper-2),
+    1px 1px 0 var(--color-paper-2),
+    -1px -1px 0 var(--color-paper-2),
+    1px -1px 0 var(--color-paper-2),
+    -1px 1px 0 var(--color-paper-2),
+    0 0 3px var(--color-paper-2),
+    0 0 5px var(--color-paper-2);
+}
+
+
+/* ══ 명세 66 (2026-12-15, 톤 v3.66): 토스판(apps/toss/src/styles.css)의 "명세 57 · 58 · 59 · 60" 덮어쓰기 가운데 공용 조각을 겨누는 규칙을 여기로 옮겼다 ══
+   웹판과 토스판이 같은 것을 본다. 토스판 전용 화면(첫 소개 · 덮개 · 기다림 줄 · 일기 비밀 안내 · 알림 띠)과 아래 탭 막대 높이 · 자판 대응은 그 판에 남았다.
+   위쪽의 옛 규칙을 덮어쓰는 것이 많아 파일 맨 끝에 둔다 — 순서를 옮기면 값이 바뀐다. 새 그림 · 새 토큰 · 새 keyframe 없음.
+   보조 글색(muted #6f6047 → #63553d)은 맨 위 @theme 값 자체를 바꿨다. */
+
+/* ── 명세 57 · 58: 오른쪽 위 단추(톱니 · 닫기) · 지우기 확인 창 · 앞날 낱장 (톤 v3.60 · v3.61) ── */
+
+/* 1. 오른쪽 위 단추 하나 (명세 58로 다시 씀): 오늘 · 쓰기 · 나에서는 톱니(설정), 설정 · 방침 · 약관에서는 닫기(X) — 같은 자리 · 같은 크기.
+   손가락 자리 48px, 아이콘 28px 선 그림(SVG mask, muted). 28px로 키우며 선 굵기 값을 1.7 → 1.35로 낮췄다:
+   화면에서 약 1.6px로, 아래 탭 아이콘(22px · 1.7)과 같은 눈 무게다. 아이콘의 오른쪽 끝이 본문 오른쪽 끝(20px)과 한 줄.
+   기준은 토스판 셸(apps/toss/src/App.tsx의 relative 상자). 웹판은 아래 .corner-btn--page.
+   본문 위 여백은 24px 그대로이고 단추는 본문 첫 줄 높이에 선다(아이콘 가운데 = 화면 위에서 42px — 26px 제목 첫 줄의 가운데) */
+.corner-btn {
+  position: absolute;
+  top: 18px;
+  right: 10px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.corner-btn:active {
+  transform: scale(0.94);
+}
+.corner-btn > .nav-icon {
+  width: 28px;
+  height: 28px;
+}
+.nav-icon[data-icon="gear"] {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.35' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.3 5.2L10.7 2.9L13.3 2.9L13.7 5.2A7 7 0 0 1 15.6 6.0L17.5 4.7L19.3 6.5L18.0 8.4A7 7 0 0 1 18.8 10.3L21.1 10.7L21.1 13.3L18.8 13.7A7 7 0 0 1 18.0 15.6L19.3 17.5L17.5 19.3L15.6 18.0A7 7 0 0 1 13.7 18.8L13.3 21.1L10.7 21.1L10.3 18.8A7 7 0 0 1 8.4 18.0L6.5 19.3L4.7 17.5L6.0 15.6A7 7 0 0 1 5.2 13.7L2.9 13.3L2.9 10.7L5.2 10.3A7 7 0 0 1 6.0 8.4L4.7 6.5L6.5 4.7L8.4 6.0A7 7 0 0 1 10.3 5.2z'/%3E%3Ccircle cx='12' cy='12' r='2.9'/%3E%3C/svg%3E");
+}
+/* 닫기(X): 톱니와 같은 방식의 선 그림 — 두 획, 둥근 끝. 오른쪽 위 단추(28px)에서는 굵기 1.35, 창 안(22px)에서는 아래 탭과 같은 1.7 */
+.nav-icon[data-icon="close"] {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath d='M5.5 5.5l13 13M18.5 5.5l-13 13'/%3E%3C/svg%3E");
+}
+.corner-btn > .nav-icon[data-icon="close"] {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.35' stroke-linecap='round'%3E%3Cpath d='M5.5 5.5l13 13M18.5 5.5l-13 13'/%3E%3C/svg%3E");
+}
+/* 웹판: 단추가 셸이 아니라 화면의 <main className="relative"> 안에 있다(components/CornerButton.tsx) — 본문 여백(위 24px · 옆 20px)만큼 당겨 토스판과 같은 자리에 선다 */
+.corner-btn--page {
+  top: -6px;
+  right: -10px;
+}
+/* 본문 첫 줄의 글자가 단추 밑으로 들어가지 않게, 그 줄 오른쪽에 단추 폭만큼 비운다. 표시(data-corner)는 토스판은 셸에, 웹판은 <main>에 붙는다.
+   쓰기 머리(날짜 제목 · 그 위 작은 안내 줄), 설정 · 방침 · 약관의 머리. 오늘 · 나의 첫 줄은 가운데 정렬된 짧은 글 · 카드라 닿지 않는다 */
+:is([data-corner] main, main[data-corner]) > header:first-of-type > :is(h1, p) {
+  padding-right: 40px;
+}
+:is([data-corner="gear"] main, main[data-corner="gear"]) > header.items-center > :is(h1, p) {
+  padding-right: 0;
+}
+
+/* 2. 확인 창 · 비밀 안내 창의 안쪽. 제목 송명 22px, 본문 15px muted. 버튼 둘은 같은 폭 48px, 녹갈 1px 테(낱장의 "전체 보기"와 같은 말씨, 모서리 2px).
+   지우기 = 위험 색 테 + 굵은 글자(금색 면 아님), 그대로 두기 = 먹 글자 */
+.popup {
+  text-align: left; /* 창을 품은 화면(쓰기 끝 줄 · 카드 공개)이 가운데 정렬이어도 창 안은 왼쪽 축 하나 */
+  word-break: keep-all;
+}
+/* 창 오른쪽 위 닫기(X) (명세 58): 손가락 자리 44px, 아이콘 22px muted. 확인 창에서는 "그대로 두기", 비밀 안내에서는 Esc · 바깥 누르기와 같은 일.
+   제목은 X 밑으로 들어가지 않게 오른쪽을 비운다 */
+.popup > .night-ask__card {
+  position: relative;
+}
+.popup__x {
+  position: absolute;
+  top: 9px;
+  right: 7px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.popup__x:active {
+  transform: scale(0.94);
+}
+.popup__x:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.popup__title {
+  margin: 0;
+  padding-right: 34px;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  line-height: 1.35;
+  color: var(--color-ink);
+}
+.popup__body {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+.popup__fail {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-danger);
+}
+.popup__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 20px;
+}
+.popup__btn {
+  height: 48px;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--color-frame) 70%, transparent);
+  border-radius: 2px;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  color: var(--color-ink);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.popup__btn:active {
+  transform: scale(0.98);
+}
+.popup__btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.popup__btn--danger {
+  border-color: var(--color-danger);
+  font-weight: 700;
+  color: var(--color-danger);
+}
+
+/* 4. 달력 앞날 칸(표시 없음)도 눌린다 — 칸의 모습(흐린 숫자)은 그대로, 손가락 응답만 */
+.cal__cell[data-future-day] {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cal__cell[data-future-day]:active {
+  transform: scale(0.94);
+}
+/* 앞날 낱장: 간지 얼굴 96px(간지 낱장과 같은 동그라미) → 카드 이름 송명 20px + 한자 muted → 한 줄 15px muted. 좋고 나쁨의 색 · 점수 없음 */
+.future-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0 12px;
+  text-align: center;
+  word-break: keep-all;
+}
+.future-day__name {
+  margin: 14px 0 0;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 1.3;
+  color: var(--color-ink);
+}
+.future-day__name > span {
+  margin-left: 4px;
+  font-size: 15px;
+  color: var(--color-muted);
+}
+.future-day__line {
+  margin: 10px 0 0;
+  max-width: 280px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+/* ── 명세 59: 읽기 · 손가락 자리 · 쓰기 저장 버튼 · 달력 · 낱장 닫기 (톤 v3.62) ── */
+
+/* 1. 줄바꿈: 한국어는 낱말 단위로("돌아/가요" 같은 끊김 없음). 띄어쓰기 없는 긴 이름 · 긴 한 줄 기록은 칸 끝에서 꺾는다(가로 넘침 없음) */
+body {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 2. 손가락 자리 44px: 보이는 크기는 그대로 두고 누르는 자리만 ::after로 넓힌다.
+      식: 요소가 44px보다 작은 만큼만 사방으로 넘친다(이미 44px 이상인 변은 0). 요소는 자기 상자가 기준이 되게 relative(+ 글자 링크는 inline-block) */
+.hit {
+  position: relative;
+  display: inline-block;
+}
+.tomorrow-note__fold.tap,
+.missed-line__link,
+.cal__all.tap,
+.hchart__chip.hchart__chip--range,
+.today-quick {
+  position: relative;
+}
+.hit::after,
+.tomorrow-note__fold.tap::after,
+.missed-line__link::after,
+.cal__all.tap::after,
+.hchart__chip.hchart__chip--range::after,
+.entry-states__plain.pick-plain::after,
+.axis__more-head::after,
+.today-quick::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, 50% - 22px);
+}
+.missed-line__link {
+  display: inline-block;
+}
+/* 쓰기 "마음" 칸(.pick-slot): 360px 폭에서 두 줄 낱말 옆 칸이 39px로 눌렸다 — 칸 높이를 44px로 받친다 */
+.pick-slot {
+  min-height: 44px;
+}
+
+/* 3-1. 쓰기: 저장 버튼이 아래 탭 바로 위에 붙어 따라온다. 폼 끝이 오면 원래 자리에 그대로 선다(sticky) — 금색 면은 여전히 하나.
+        붙어 있을 때 버튼 둘레로 글이 비치지 않게 한지 색 테(8px)와 위쪽으로 풀리는 그늘을 두른다.
+        아래 탭 높이 = --tabbar-h(웹 64px + 윗선 1px = 65px, 토스판은 styles.css가 57px로 건다), 안전 영역 = 토스 SDK 값(--toss-safe-bottom)이 있으면 그것, 없으면 env().
+        토스판에서 글자 칸에 쓰는 동안 화면 맨 아래로 내려오는 일은 그 판의 styles.css(html[data-typing])가 한다 */
+main > form > button[type="submit"].gold-plate {
+  position: sticky;
+  bottom: calc(var(--tabbar-h, 65px) + 8px + var(--toss-safe-bottom, env(safe-area-inset-bottom)));
+  z-index: 5;
+  box-shadow:
+    0 0 0 8px var(--color-paper),
+    0 -6px 10px 8px color-mix(in srgb, var(--color-paper) 70%, transparent);
+}
+/* 3-2. 오늘(낮, 아직 안 쓴 날): 머리 아래 작은 글자 링크 — 금색 면이 아니라 먹 글자 + 녹갈 밑줄(.missed-line__link와 같은 말씨) */
+.today-quick {
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-frame) 70%, transparent);
+  text-underline-offset: 4px;
+  -webkit-tap-highlight-color: transparent;
+}
+.today-quick:active {
+  transform: scale(0.97);
+}
+
+/* 5. 나 탭 달력: 날짜가 날짜로 읽히게. 모든 칸의 날짜는 왼쪽 위 12px(기록한 날은 먹색, 나머지는 muted — 둘 다 4.5:1 이상).
+      행복도 도장은 칸을 꽉 채우던 면에서 오른쪽 아래 둥근 도장 한 방(칸의 70%)으로 — 날짜는 종이 위, 행복도는 도장 안이라 섞여 읽히지 않는다. 색 네 단계는 그대로 */
+.cal__cell .cal__day,
+.cal__cell[data-has] .cal__day,
+.cal__cell[data-fillable] .cal__day {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  font-size: 12px;
+  transform: none;
+  color: var(--color-muted);
+}
+.cal__cell[data-tier] .cal__day {
+  color: var(--color-ink);
+}
+.cal__cell[data-has]::before {
+  inset: auto 2px 2px auto;
+  width: 70%;
+  height: 70%;
+  -webkit-mask: url("/ui/stamp-inked-red-clean.png") center / 112% 112% no-repeat;
+  mask: url("/ui/stamp-inked-red-clean.png") center / 112% 112% no-repeat;
+}
+.cal__cell[data-selected][data-has]::before {
+  border-radius: 0;
+}
+.cal__stamp {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  display: grid;
+  place-items: center;
+  width: 70%;
+  height: 70%;
+  font-size: 15px;
+}
+/* 앞날 칸: 칸 전체를 흐리던 것(글자 1.57:1)을 칸 바탕만 흐리게 — 글자는 또렷하다(눌리는 칸). 좋을 날 · 조심할 날 칸의 날짜도 같은 색 */
+.cal__cell[data-future] {
+  opacity: 1;
+  background: none;
+}
+.cal__cell[data-future]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("/ui/stamp-board-cell-empty-clean.webp") center / 100% 100% no-repeat;
+  opacity: 0.45;
+}
+.cal__cell[data-forecast] .cal__day {
+  color: var(--color-muted);
+}
+/* 최근 빈 칸의 "+": 칸 가운데 16px muted(2.39 → 4.5:1 이상) */
+.cal__plus {
+  top: 50%;
+  bottom: auto;
+  transform: translate(-50%, -42%);
+  font-size: 16px;
+  color: var(--color-muted);
+}
+
+/* 6. 낱장(날짜 · 간지 · 물음 인장 · 만세력 · 앞날)의 닫기: 글자 "닫기" 대신 다른 창과 같은 X(22px 선 그림, muted, 손가락 자리 44px).
+      버튼 안 글자는 읽기 이름으로 남고 눈에만 숨는다. X의 오른쪽 끝 = 낱장 본문의 오른쪽 끝(24px) */
+.sheet__close.tap {
+  position: relative;
+  width: 44px;
+  min-height: 44px;
+  margin: 0 -11px 0 0;
+  padding: 0;
+  overflow: hidden;
+  font-size: 0;
+  color: var(--color-muted);
+  -webkit-tap-highlight-color: transparent;
+}
+.sheet__close.tap::before {
+  content: "";
+  position: absolute;
+  inset: 11px;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath d='M5.5 5.5l13 13M18.5 5.5l-13 13'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round'%3E%3Cpath d='M5.5 5.5l13 13M18.5 5.5l-13 13'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.sheet__close.tap:active {
+  transform: scale(0.94);
+}
+
+/* 8. 작은 글자: 운세 카드의 라벨 · 특징 칸 · 개운 · 투표 물음 · AI 표시 줄, 쓰기의 비밀 안내 줄 13 → 14px. 통계 막대 값 10~11 → 12px, 그래프 축 10 → 12px */
+.fortune-card--seal .fc-label,
+.fortune-card--seal .area-grid__label,
+.fortune-card--seal .gaewoon__label,
+.fortune-card--seal .gaewoon__summary,
+.fortune-card--seal .fortune-more__summary,
+.fortune-card--seal .vote > span:first-child,
+.fortune-card--seal .fc-gauge__mid,
+.fortune-card--seal .fortune-version,
+main > form > .card-frame > p.text-\[13px\],
+main > form > .card-frame > p.text-\[13px\] > a {
+  font-size: 14px;
+}
+.bars__value,
+.bars__n,
+.bars__names > span {
+  font-size: 12px;
+}
+.hchart__axis,
+.penta__mid-label {
+  font-size: 12px;
+}
+
+/* 9. 오늘 머리: 한자 아래 한글 읽기 15px 먹색 */
+.medal-pair__ko {
+  font-size: 15px;
+  line-height: 1.2;
+  color: var(--color-ink);
+}
+
+/* 10. 저장 팡: 뒤 화면이 비치지 않게 한지 85% → 한지 한 장(불투명 — 96%로도 굵은 글자와 톱니가 희미하게 비쳤다). 화면 전환 덮개와 같은 바탕 */
+.burst-overlay {
+  background-color: var(--color-paper);
+  background-image: url("/ui/paper-bg.webp");
+  background-size: 512px 512px;
+}
+
+/* ── 명세 60: 운의 높낮이 표시 빼기 (2026-12-07 주인 결정) ──
+   나쁜 쪽 예상 칩 · 달력 표시 · 범례, 운세 반영 정도(%) · 게이지, 채점 기호는 조각이 그리지 않는다(MeForecastChips · MonthCalendar · DaySheet · StatsSummary · VersusWords).
+   여기에는 남은 모양만: 칩 하나의 자리와 "예상은 맞았을까?" 낱장의 말 목록 */
+
+/* 1. 칩 하나: 두 칸 격자의 왼쪽 반에만 서지 않게 줄 전체를 쓴다 */
+.me-chips__list > li:only-child {
+  grid-column: 1 / -1;
+}
+
+/* 2. "예상은 맞았을까?" 낱장(components/VersusWords.tsx): 칸 하나는 줄 전체, 날 목록은 세 열 — 날짜 | 결과 딱지 | 내 행복도 도장(오른쪽 끝).
+      결과 딱지 = 자주 고른 기분의 낱말 칩(.metric__chip — 녹갈 1px 선, 13px 먹). 셋이 같은 색이다 */
+.versus-cells--one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.versus-table--words .versus-table__head,
+.versus-table--words .versus-table__row {
+  grid-template-columns: 52px minmax(0, 1fr) 64px;
+}
+.versus-table--words .versus-table__head > span:nth-child(3) {
+  text-align: right;
+}
+.versus-table__word {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* ══ 명세 67 2판 (2026-12-16, 톤 v3.68): 나 탭 "올해 흐름" 낱장 `.year-flow` — 열두 달 얼굴 달력 (components/YearFlowCard.tsx — 웹판 · 토스판 공용) ══
+   내 사주 줄(.saju-line)과 같은 한지 카드 한 장(card-light + card-paper). 글보다 기호와 그림: 보이는 글은 이름 한 줄과 낱말뿐이다.
+   좋음 / 조심의 색은 오늘 화면 영역 막대(.area-grid)와 같은 짝 — 좋은 쪽 금빛, 조심할 쪽 남색. 다만 이 낱장에는 금색 면을 두지 않으므로
+   면이 아니라 선 + 글자다(운세 인장 v3.43과 같은 말: 금빛 글자색 = gold 45% + gold-ink, 한지 위 5.4:1 · 남색 sky 11.5:1).
+   색 없이도 갈린다: 좋음 = 굵은 실선 + ◎, 조심 = 점선 + △, 보통 = 옅은 실선 · 기호 없음.
+   오르내리는 선 · 막대 · 점수 · 순위 없음. 움직임은 풀이 줄이 바뀔 때 120ms 투명도 하나(year-flow-swap). 새 그림 · 새 토큰 없음 */
+.year-flow {
+  --yf-art: 72px;
+  --yf-gap: 14px;
+  --yf-good: color-mix(in srgb, var(--color-gold) 45%, var(--color-gold-ink));
+  --yf-caution: var(--color-sky);
+  --yf-name: 62px;
+  padding: 14px 16px 12px;
+  color: var(--color-ink);
+  word-break: keep-all;
+}
+.year-flow__head {
+  display: flex;
+  align-items: center;
+  gap: var(--yf-gap);
+}
+/* 그 해 60갑자 카드: 나 탭의 얼굴 그림과 같은 테(녹갈 40% 1px). 카드는 네모라 동그라미 대신 낱장과 같은 모서리 2px */
+.year-flow__card {
+  flex: none;
+  width: var(--yf-art);
+  height: var(--yf-art);
+  border-radius: 2px;
+  object-fit: cover;
+  background: var(--color-paper) url("/ui/paper-bg.webp") center / 256px 256px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-frame) 40%, transparent);
+}
+.year-flow__titles {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+}
+.year-flow__eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+.year-flow__eyebrow > span {
+  white-space: nowrap;
+}
+.year-flow__name {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--color-ink);
+  text-wrap: balance;
+}
+
+/* 기호 ◎ △: 글꼴 글자가 아니라 직접 그린 12px 그림. 색은 놓인 자리의 글자색 */
+.year-flow__sign {
+  flex: none;
+  display: block;
+}
+
+/* 낱말 줄: 줄 이름 칸(62px) | 영역 낱말. 줄 이름의 글자색이 낱말 색을 한 번 더 말한다(운세 인장 두 줄 v3.45와 같은 말).
+   낱말 = 28px · 14px · 모서리 2px, 1px 선 + 같은 색 글자 + 앞에 기호. 좋은 것 = 실선, 조심할 것 = 점선. 면 없음(누르는 것이 아니다) */
+.year-flow__rows {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.year-flow__rows--year {
+  margin-top: 14px;
+}
+.year-flow__row {
+  display: grid;
+  grid-template-columns: var(--yf-name) minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: start;
+}
+.year-flow__row[data-kind="good"] {
+  color: var(--yf-good);
+}
+.year-flow__row[data-kind="caution"] {
+  color: var(--yf-caution);
+}
+.year-flow__row-name {
+  margin: 0;
+  font-size: 13px;
+  line-height: 26px;
+  white-space: nowrap;
+}
+.year-flow__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+}
+.year-flow__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 8px 0 6px;
+  border: 1px solid color-mix(in srgb, currentColor 60%, transparent);
+  border-radius: 2px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+.year-flow__row[data-kind="caution"] .year-flow__chip {
+  border-style: dashed;
+}
+.year-flow__chip .year-flow__sign {
+  width: 11px;
+  height: 11px;
+}
+
+/* 달마다: 녹갈 45% 0.5px 괘선 아래 작은 제목 → 4열 × 3행. 칸 = 얼굴 44px + 칸 이름 13px, 칸 전체가 버튼(360px에서 67 × 74px).
+   테두리 굵기는 칸마다 달라도 칸 크기는 같다(--yf-bw만큼 안쪽 여백을 뺀다) */
+.year-flow__months {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 0.5px solid color-mix(in srgb, var(--color-frame) 45%, transparent);
+}
+.year-flow__months-title {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+.year-flow__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.year-flow__cell {
+  --yf-bw: 1px;
+  position: relative;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: calc(6px - var(--yf-bw)) calc(3px - var(--yf-bw)) calc(5px - var(--yf-bw));
+  border: var(--yf-bw) solid color-mix(in srgb, var(--color-frame) 30%, transparent);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 120ms ease-out;
+}
+.year-flow__cell:not([data-level]) {
+  border-color: transparent;
+}
+.year-flow__cell[data-level="good"] {
+  --yf-bw: 2px;
+  border-color: var(--yf-good);
+}
+.year-flow__cell[data-level="caution"] {
+  --yf-bw: 1.5px;
+  border-style: dashed;
+  border-color: var(--yf-caution);
+}
+.year-flow__cell:active {
+  transform: scale(0.97);
+}
+/* 골라진 칸: 바탕을 한 단계 진하게(눌린 칸 색) + 칸 이름 굵게. 아래 풀이 줄과 같은 면이라 둘이 한 물건으로 읽힌다 */
+.year-flow__cell[aria-pressed="true"] {
+  background-color: color-mix(in srgb, var(--color-paper-3) 70%, transparent);
+}
+.year-flow__face {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+.year-flow__cell-name {
+  position: relative;
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+}
+.year-flow__cell[aria-pressed="true"] .year-flow__cell-name {
+  font-weight: 700;
+  color: var(--color-ink);
+}
+/* 이번 달: 칸 이름 아래 짧은 먹 밑줄 한 줄(풀이 줄에는 "이번 달"이라고 글로도 쓴다) */
+.year-flow__cell[data-now] .year-flow__cell-name::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  width: 16px;
+  height: 2px;
+  margin-left: -8px;
+  border-radius: 1px;
+  background: var(--color-ink);
+}
+/* 모서리 기호: 칸 오른쪽 위 안쪽 */
+.year-flow__mark {
+  position: absolute;
+  top: calc(4px - var(--yf-bw));
+  right: calc(4px - var(--yf-bw));
+}
+.year-flow__cell[data-level="good"] .year-flow__mark {
+  color: var(--yf-good);
+}
+.year-flow__cell[data-level="caution"] .year-flow__mark {
+  color: var(--yf-caution);
+}
+
+/* 풀이 줄: 달력 아래 전체 폭(오늘 화면 영역 막대의 이유 줄처럼). 골라진 칸과 같은 면, 테두리 없음.
+   절기 달 이름 송명 17px + 오른쪽 끝 세 칸 말(좋음 · 보통 · 조심) → 기간 · 간지 13px muted → 낱말 줄 */
+.year-flow__detail {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 2px;
+  background-color: color-mix(in srgb, var(--color-paper-3) 70%, transparent);
+}
+.year-flow__detail-in {
+  animation: year-flow-swap 120ms ease-out;
+}
+@keyframes year-flow-swap {
+  from {
+    opacity: 0;
+  }
+}
+.year-flow__detail-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+}
+.year-flow__detail-term {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--color-ink);
+}
+.year-flow__detail-now {
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--color-muted);
+}
+.year-flow__detail-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  align-self: center;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--color-muted);
+}
+.year-flow__detail-level[data-level="good"] {
+  color: var(--yf-good);
+}
+.year-flow__detail-level[data-level="caution"] {
+  color: var(--yf-caution);
+}
+.year-flow__detail-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+}
+.year-flow__detail .year-flow__rows {
+  gap: 0;
+  margin-top: 6px;
+}
+/* 풀이 줄 안의 낱말은 테 없이 기호 + 낱말만(면 위에 상자를 또 두지 않는다 — 올해 줄보다 한 단계 가볍다). 조심할 것 넷도 360px에서 한 줄 */
+.year-flow__detail .year-flow__chips {
+  gap: 0 12px;
+}
+.year-flow__detail .year-flow__chip {
+  gap: 4px;
+  padding: 0;
+  border: 0;
+}
+.year-flow__detail-empty {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 26px;
+  color: var(--color-muted);
+}
+
+/* 범례 + 각주: 13px 한 줄(좁으면 줄바꿈). 가운뎃점 대신 간격(v3.13) */
+.year-flow__note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+.year-flow__legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.year-flow__legend[data-kind="good"] {
+  color: var(--yf-good);
+}
+.year-flow__legend[data-kind="caution"] {
+  color: var(--yf-caution);
+}
+@media (prefers-reduced-motion: reduce) {
+  .year-flow__detail-in {
+    animation: none;
+  }
+  .year-flow__cell {
+    transition: none;
+  }
+  .year-flow__cell:active {
+    transform: none;
+  }
 }

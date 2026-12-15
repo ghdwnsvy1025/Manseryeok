@@ -55,6 +55,11 @@ interface ProfileFormProps {
   serverAction?: (prev: FormState, form: FormData) => Promise<FormState>;
   /** 익명 사용자는 이름을 받지 않는다 (서버가 "손님"으로 저장) */
   askName?: boolean;
+  /**
+   * 이름을 비워도 되게 한다 (앱인토스판 2026-12-05 주인 "이름 설정을 처음 만세력 입력할 때"). 칸 이름 "부를 이름" + 쓰임 한 줄.
+   * 비우면 서버가 "손님"으로 둔다. 웹판은 쓰지 않는다(기본 false — 지금 그대로 필수)
+   */
+  nameOptional?: boolean;
   submitLabel?: string;
   /** 익명 첫 온보딩만: 금색 버튼 아래 "Google로 기록 지키며 시작" (저장 뒤 Google 연결, GoogleStart) */
   offerGoogle?: boolean;
@@ -68,7 +73,7 @@ interface ProfileFormProps {
  * name=·value=·서버 액션·검증 문구는 기능 쪽 그대로. 카드 틀(card-frame card-paper)은 부모(온보딩 페이지)가 두른다.
  * v3.6: 연→월→일→시→분 자동 포커스 이동(자릿수가 차면 다음, 백스페이스로 비면 이전). 시·도 목록은 CITIES 그대로.
  */
-export function ProfileForm({ next, initial, serverAction = saveProfileAction, askName = true, submitLabel = "저장", offerGoogle = false }: ProfileFormProps) {
+export function ProfileForm({ next, initial, serverAction = saveProfileAction, askName = true, nameOptional = false, submitLabel = "저장", offerGoogle = false }: ProfileFormProps) {
   const [state, action, pending] = useActionState<FormState, FormData>(serverAction, { error: null });
   const [gender, setGender] = useState<"male" | "female" | null>(initial?.gender ?? null);
   const [calendar, setCalendar] = useState<"solar" | "lunar">(initial?.calendar ?? "solar");
@@ -158,9 +163,25 @@ export function ProfileForm({ next, initial, serverAction = saveProfileAction, a
       {askName && (
         <div className="flex flex-col gap-2">
           <label htmlFor="name" className={groupLabel}>
-            이름
+            {nameOptional ? "부를 이름" : "이름"}
           </label>
-          <input id="name" name="name" defaultValue={initial?.name} maxLength={40} autoComplete="nickname" placeholder="불릴 이름" className="field field--text" aria-invalid={invalidAt("name")} required />
+          <input
+            id="name"
+            name="name"
+            defaultValue={initial?.name}
+            maxLength={40}
+            autoComplete="nickname"
+            placeholder={nameOptional ? "안 적어도 돼요" : "불릴 이름"}
+            className="field field--text"
+            aria-invalid={invalidAt("name")}
+            aria-describedby={nameOptional ? "name-help" : undefined}
+            required={!nameOptional}
+          />
+          {nameOptional && (
+            <p id="name-help" className="text-[14px] text-muted">
+              운세 글과 나 화면에서 이 이름으로 불러요. 비워 두면 &lsquo;손님&rsquo;이에요.
+            </p>
+          )}
           {errorAt("name")}
         </div>
       )}

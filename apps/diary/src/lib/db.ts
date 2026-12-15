@@ -369,6 +369,23 @@ export async function readCachedFortune(sb: SupabaseClient, userId: string, date
 }
 
 /**
+ * 명세 65 (2026-12-15): 저장 팡의 "아침 운세" 한 줄 — 그날 운세 캐시의 headline만 읽는다.
+ * readCachedFortune과 같은 규칙: select만, 캐시가 없으면 새로 만들지 않고 모델도 부르지 않는다. 없거나 읽기 실패면 null(줄째 없음).
+ */
+export async function readFortuneHeadline(sb: SupabaseClient, userId: string, date: string): Promise<string | null> {
+  const { data, error } = await sb
+    .from("night_fortunes")
+    .select("content")
+    .eq("user_id", userId)
+    .eq("fortune_date", date)
+    .maybeSingle();
+  if (error || !data) return null;
+  const content = (data as { content?: unknown }).content;
+  const headline = content && typeof content === "object" ? (content as { headline?: unknown }).headline : null;
+  return typeof headline === "string" && headline.trim() ? headline.trim() : null;
+}
+
+/**
  * 오늘 화면이 첫 Promise.all에서 읽어 두는 운세 캐시 행 (RLS: 본인 것만 읽기). 지문 비교는 lib/fortune의 cachedFortuneContent가 한다.
  * null = 행이 없음(확정), undefined = 읽기 실패(운세 쪽이 service role로 다시 조회한다)
  */

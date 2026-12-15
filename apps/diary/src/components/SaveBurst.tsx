@@ -31,6 +31,10 @@ interface Props {
   mode?: "save" | "reveal";
   /** save 모드: 저장한 날을 부르는 말 ("오늘", "어제", "10월 13일"). 기본 "오늘" */
   when?: string;
+  /** 명세 65 (2026-12-15): 그날 운세의 headline. 있으면 설명 아래 "{when} 운세" 한 줄 — 운세와 내 하루를 나란히. 단계 · 점수는 쓰지 않는다 */
+  morning?: string | null;
+  /** 명세 65: 기록 7일까지 남은 날(7 − 기록 수). 1 이상이면 "N일 더 쓰면…", 0이면 "이제…", 음수 · 없음이면 줄째 없음 */
+  unlockLeft?: number;
 }
 
 /** 키트 sprite sheet(1024×1024) 안의 조각 위치 [x, y, w, h] — ui-kit/pop-pieces.json에서 측정 */
@@ -77,7 +81,7 @@ function Bit({ kind, box, size, dx, dy, rot }: { kind: "paper" | "gold"; box: [n
  * v3.6: 자동으로 닫히지 않고 "확인" 금색 버튼으로만 닫힌다(바깥 탭 무시). 설명 한 줄(행복도·간지·약속 지킴). reduced-motion이면 팡·흩날림 없이 카드만.
  * 오늘 화면(/?saved=날짜)에서 한 번만 뜬다. 저장 자체는 서버 액션이 끝낸 뒤라 성공이 보장된다.
  */
-export function SaveBurst({ ganjiKo, ganjiHanja, cardSrc, characterSrc, happiness, signature = "", kept = false, recentHappiness = [], mode = "save", when = "오늘" }: Props) {
+export function SaveBurst({ ganjiKo, ganjiHanja, cardSrc, characterSrc, happiness, signature = "", kept = false, recentHappiness = [], mode = "save", when = "오늘", morning = null, unlockLeft }: Props) {
   const [phase, setPhase] = useState<"hidden" | "open" | "closing">("hidden");
   const reveal = mode === "reveal";
   // reveal(v3.8): 실루엣 → 열림. 실루엣 1.2초(reduced-motion 0.6초) 동안 cardSrc를 미리 받고, 받아진 뒤에 팡(최대 3초, 그 뒤엔 그냥 교체).
@@ -260,6 +264,17 @@ export function SaveBurst({ ganjiKo, ganjiHanja, cardSrc, characterSrc, happines
           <span className="burst-caption block">
             {when} 행복도 {happiness}점을 {ganjiKo}일 카드에 찍었어요{kept && `. ${when} 포인트도 해냈어요`}
           </span>
+        )}
+        {/* 명세 65: 그날 운세 한 줄 — 견주거나 판정하지 않고 나란히만 놓는다. 모양은 디자이너(.burst-morning) */}
+        {morning && (
+          <span className="burst-morning">
+            <span className="burst-morning__label">{when} 운세</span>
+            <span className="burst-morning__text">{morning}</span>
+          </span>
+        )}
+        {/* 명세 65: 첫 주 안내 — "예상은 맞았을까?"(기록 7일)까지 남은 날 */}
+        {unlockLeft !== undefined && unlockLeft >= 0 && (
+          <span className="burst-unlock">{unlockLeft > 0 ? `${unlockLeft}일 더 쓰면 운세와 내 하루를 견줘 볼 수 있어요` : "이제 운세와 내 하루를 견줘 볼 수 있어요"}</span>
         )}
       </p>
       <button type="button" onClick={() => setPhase("closing")} className="burst-ok gold-plate flex h-14 items-center justify-center rounded-xl text-[17px] font-bold text-gold-ink">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ClearAllButton } from "@/components/ClearAllButton";
+import { CornerClose } from "@/components/CornerButton";
 import { InstallHint } from "@/components/InstallHint";
 import { LinkGoogleButton } from "@/components/LinkGoogleButton";
 import { NameForm } from "@/components/NameForm";
@@ -33,12 +34,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   ]);
 
   return (
-    <main className="flex flex-col gap-5">
-      <header className="flex items-baseline justify-between">
+    <main className="relative flex flex-col gap-5" data-corner="close">
+      {/* 명세 58 → 66: "← 나" 글자 링크 대신 오른쪽 위 닫기(X) 하나 — 톱니와 같은 자리 · 같은 크기, 톱니를 누른 화면으로 돌아간다 */}
+      <CornerClose to="tab" />
+      <header>
         <h1 className="font-serif text-[26px] leading-snug">설정</h1>
-        <Link href="/me" className="tap text-sm text-muted underline underline-offset-4">
-          ← 나
-        </Link>
       </header>
 
       <section className={card}>

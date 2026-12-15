@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CornerClose } from "@/components/CornerButton";
 import { ContactLink, LegalBlock, LegalPage } from "@/components/LegalPage";
 
 export const metadata: Metadata = { title: "이용약관, 사주카우 일기" };
@@ -7,7 +8,7 @@ export const metadata: Metadata = { title: "이용약관, 사주카우 일기" }
 /** 이용약관 (2026-12-02). 무료 서비스의 짧은 약속 — 유료 풀이는 사주카우(sajucow.com)의 약관을 따른다 */
 export default function TermsPage() {
   return (
-    <LegalPage title="이용약관" effective="2026년 12월 2일">
+    <LegalPage title="이용약관" effective="2026년 12월 2일" corner={<CornerClose to="back" />}>
       <LegalBlock title="이 서비스는">
         <p>사주카우 일기는 태어난 날로 오늘의 운세를 보여 주고, 밤에 남긴 기록을 달력과 통계로 돌려주는 무료 서비스예요. 사주카우가 운영해요.</p>
       </LegalBlock>

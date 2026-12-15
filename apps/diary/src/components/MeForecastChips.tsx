@@ -8,16 +8,13 @@ import type { ForecastCard } from "@/components/BestWorstDays";
 const shortDate = (date: string): string => `${Number(date.slice(5, 7))}.${Number(date.slice(8, 10))}`;
 
 /**
- * 나 탭 칩 둘 (명세 47, 톤 v3.51): 앞으로 30일 가운데 가장 좋을 날 · 가장 조심할 날. 누르지 않아도 답이 보인다.
- * 칩 = 그날 일주 얼굴 동그라미 + 이름 + 날짜. 테와 이름 글자가 옥색(좋을 쪽) · 주홍(조심할 쪽) — 운세 카드 인장과 같은 "1px 선 + 같은 색 글자".
+ * 나 탭 칩 하나 (명세 47, 톤 v3.51 → 명세 60 · 66): 앞으로 30일 가운데 가장 좋을 날. 누르지 않아도 답이 보인다.
+ * 칩 = 그날 일주 얼굴 동그라미 + 이름 + 날짜. 테와 이름 글자가 옥색 — 운세 카드 인장과 같은 "1px 선 + 같은 색 글자".
  * 누르면 달력이 그 날이 든 달로 넘어가고(/me?m=YYYY-MM) 그 칸이 골라진다(fd= — MonthCalendar가 읽는다).
- * 조심할 날이 없으면(점수 차가 없을 때) 칩 하나만. 점수는 내지 않는다.
+ * 운을 높낮이로 보이지 않는다(2026-12-07 주인 결정): 나쁜 쪽 칩은 없다 — 이 조각은 그 자료를 받지 않는다. 점수도 내지 않는다.
  */
-export function MeForecastChips({ best, worst }: { best: ForecastCard | null; worst: ForecastCard | null }) {
-  const chips = [
-    best ? { kind: "best" as const, title: "가장 좋을 날", day: best } : null,
-    worst ? { kind: "worst" as const, title: "조심할 날", day: worst } : null,
-  ].filter((c): c is NonNullable<typeof c> => c !== null);
+export function MeForecastChips({ best }: { best: ForecastCard | null }) {
+  const chips = best ? [{ kind: "best" as const, title: "가장 좋을 날", day: best }] : [];
   if (chips.length === 0) return null;
   return (
     <section className="me-chips" aria-label="앞으로 30일, 사주로 본 예상">

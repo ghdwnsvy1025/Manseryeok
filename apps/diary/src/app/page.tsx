@@ -1,7 +1,9 @@
+import { gapNotice } from "@/lib/gap";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { Booting } from "@/components/Booting";
+import { SettingsGear } from "@/components/CornerButton";
 import { FortuneCard } from "@/components/FortuneCard";
 import { recallOf } from "@/lib/fortune/recall";
 import { FortunePending } from "@/components/FortunePending";
@@ -19,15 +21,20 @@ import { BRANCH_META, STEM_META, type StemHanja } from "@saju/engine";
 
 /** 간지 한자 두 글자를 각자 오행 색으로 (v3.13, 나 화면 나무패와 같은 규칙). 색은 globals.css text-el-* */
 const EL_TEXT: Record<string, string> = { wood: "text-el-wood", fire: "text-el-fire", earth: "text-el-earth", metal: "text-el-metal", water: "text-el-water" };
+// 명세 59 9번 → 66: 한자만으로는 못 읽는 사람이 많다 — 한자 바로 아래 한글 읽기(을사 · 을묘) 15px 먹색.
+// 한자는 그림처럼 남고(보조 기술에는 숨김) 읽는 이름은 한글 줄이 맡는다
 function HanjaByElement({ hanja, label }: { hanja: string; label: string }) {
   const [s, b] = [...hanja];
   const se = STEM_META[s as StemHanja]?.element;
   const be = BRANCH_META[b as keyof typeof BRANCH_META]?.element;
   return (
-    <span className="medal-pair__hanja" lang="zh-Hant" aria-label={label}>
-      <span className={se ? EL_TEXT[se] : undefined}>{s}</span>
-      <span className={be ? EL_TEXT[be] : undefined}>{b}</span>
-    </span>
+    <>
+      <span className="medal-pair__hanja" lang="zh-Hant" aria-hidden>
+        <span className={se ? EL_TEXT[se] : undefined}>{s}</span>
+        <span className={be ? EL_TEXT[be] : undefined}>{b}</span>
+      </span>
+      <span className="medal-pair__ko">{label}</span>
+    </>
   );
 }
 import { shouldShowLinkPrompt } from "@/lib/linkPrompt";
@@ -115,6 +122,11 @@ export default async function TodayPage() {
 
   // 새벽 4시 전이고 어제 기록이 없으면 "어젯밤" — 쓰기 화면도 같은 규칙으로 어제를 연다 (writeNav.nightCarryDate)
   const carry = nightCarryDate(today, hour, entries.some((e) => e.entry_date === addDays(today, -1)));
+  // 명세 55 (2026-11-21): 어제가 비었거나 오래 비웠으면 한 줄 — 값만 계산해 둔다, 화면은 디자인 쪽이 붙인다 (lib/gap.ts)
+  const gap = gapNotice(entries.map((e) => e.entry_date), today, Boolean(carry));
+  // 명세 59 3번 → 66: 낮에 아직 안 쓴 날은 "오늘 기록하기" 금색 버튼이 펼친 운세 카드 밑(화면 두 장 아래)에 있다 —
+  // 머리 아래에 작은 글자 링크 하나로 쓰기까지 가는 길을 낸다(금색 면 아님). 기록이 있는 날 · 밤 · 새벽(카드가 접혀 기록 카드가 이미 위에 있다)에는 두지 않는다
+  const quickWrite = !entry && !carry && defaultOpen && Boolean(cachedFortune);
   // 오늘의 기록 카드 아래 두 줄 (2026-10-09 Q4 = C): 카드 획득 + 지표
   const sameGanjiTimes = entries.filter((e) => e.day_ganji_index === ganji.index).length;
   const metCards = new Set(entries.map((e) => e.day_ganji_index)).size;
@@ -128,9 +140,22 @@ export default async function TodayPage() {
       metCards={metCards}
       streak={streak.current}
       justSaved={false}
+      // 명세 55: 오늘은 썼는데 어제가 비었으면 카드 맨 아래 한 줄(나무라지 않는다 — 지금 채울 수 있다는 것만)
+      below={
+        gap?.kind === "yesterday" ? (
+          <p className="missed-line">
+            어제는 비어 있어요.{" "}
+            <Link href={`/write?date=${gap.date}`} className="missed-line__link">
+              어제 것도 남기기
+            </Link>
+          </p>
+        ) : undefined
+      }
     />
   ) : (
     <section className={card}>
+      {/* 명세 55: 오래 비웠다 돌아온 날 — 한 줄 인사. 빈 날을 채우라는 말 · 링크 · 날 수는 없다 */}
+      {gap?.kind === "long" && <p className="missed-line missed-line--back">오랜만이에요. 오늘부터 다시 쌓아요</p>}
       <h2 className="font-serif text-[24px] leading-snug">{carry ? "어젯밤 하루, 어땠어요?" : "오늘 하루, 어땠어요?"}</h2>
       <p className="mt-2 text-[15px] text-muted">
         {carry ? "자정이 지났지만 아직 어젯밤이에요. 어제 날짜로 남겨요." : "행복도 하나만 골라도 돼요. 30초면 끝나요."}
@@ -139,11 +164,22 @@ export default async function TodayPage() {
       <Link href="/write" className={goldButton}>
         {carry ? "어젯밤 기록하기" : "오늘 기록하기"}
       </Link>
+      {/* 명세 55: 어제가 비었으면 금색 버튼 아래 작은 글씨 한 줄 + 글자 링크(어제 하루만). 금색 면은 여전히 위의 버튼 하나 */}
+      {gap?.kind === "yesterday" && (
+        <p className="missed-line">
+          어제는 비어 있어요.{" "}
+          <Link href={`/write?date=${gap.date}`} className="missed-line__link">
+            어제 것도 남기기
+          </Link>
+        </p>
+      )}
     </section>
   );
 
   return (
-    <main className="flex flex-col gap-5">
+    <main className="relative flex flex-col gap-5" data-corner="gear">
+      {/* 명세 57 · 58 → 66: 오른쪽 위 톱니(설정) — 오늘 · 쓰기 · 나 같은 자리 */}
+      <SettingsGear />
       {/* 이 기기에서 쓰던 계정을 적어 둔다 — 세션을 잃으면 AnonBoot가 새 계정 대신 /restore로 (ANON_START.md 8절) */}
       <RememberAccount userId={user.id} anonymous={user.is_anonymous} />
       {/* 머리 (v3.9): 가운데 축. 제목(날짜·간지) → 한 줄 → 두 캐릭터 "나 × 오늘"을 가운데에 크게(각 108px).
@@ -176,6 +212,11 @@ export default async function TodayPage() {
             </span>
           </span>
         </div>
+        {quickWrite && (
+          <Link href="/write" className="today-quick">
+            오늘 기록하기 <span aria-hidden>›</span>
+          </Link>
+        )}
       </header>
 
       {/* 어젯밤의 내가 남긴 쪽지 (2026-10-31): 오늘 처음 열 때 펼쳐지고, 그 뒤엔 접힌 띠 */}

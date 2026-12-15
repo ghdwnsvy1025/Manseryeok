@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CornerClose } from "@/components/CornerButton";
 import { ContactLink, LegalBlock, LegalPage } from "@/components/LegalPage";
 
 export const metadata: Metadata = { title: "개인정보처리방침, 사주카우 일기" };
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "개인정보처리방침, 사주카�
  */
 export default function PrivacyPage() {
   return (
-    <LegalPage title="개인정보처리방침" effective="2026년 12월 2일">
+    <LegalPage title="개인정보처리방침" effective="2026년 12월 2일" corner={<CornerClose to="back" />}>
       <LegalBlock title="무엇을 받나요">
         <p>운세를 계산하고 기록을 보관하는 데 필요한 것만 받아요.</p>
         <ul className="flex list-disc flex-col gap-1 pl-5">

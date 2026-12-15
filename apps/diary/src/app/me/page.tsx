@@ -10,17 +10,22 @@ import { characterOf, characterOfGanji } from "@/lib/character";
 import { StatsSummary } from "@/components/StatsSummary";
 import { stateByGlyph } from "@/lib/stats/states";
 import { TrackOnMount } from "@/components/track/TrackOnMount";
-import { birthProfileOf, countEntries, getEntry, getSajuProfile, listEntries, listEntriesInMonth, listEntriesForStats, listFortuneScores, listFortuneVotes } from "@/lib/db";
+import { birthProfileOf, countEntries, getEntry, getSajuProfile, listEntries, listEntriesInMonth, listEntriesForStats, listFortuneScores, listFortuneVotes, readFortuneHeadline } from "@/lib/db";
 import { sajuChart } from "@/lib/saju/chart";
+import { yearFlowOf } from "@/lib/saju/yearFlow";
+import { YearFlowCard } from "@/components/YearFlowCard";
 import { paidReadingOpen } from "@/lib/sajucow";
 import { SajuChartPanel } from "@/components/SajuChartPanel";
 import { Sheet, SheetTrigger } from "@/components/Sheet";
 import { MeForecastChips } from "@/components/MeForecastChips";
+import { SettingsGear } from "@/components/CornerButton";
 import { DaySheet, DayListButton } from "@/components/DaySheet";
+import { FutureDaySheet } from "@/components/FutureDaySheet";
+import { VersusWords } from "@/components/VersusWords";
 import { GanjiSheet } from "@/components/GanjiSheet";
 import { GlyphSheet } from "@/components/GlyphSheet";
 import { SajuNewDot } from "@/components/SajuNewDot";
-import { HappyAnswer, InsightSeals, VersusAnswer } from "@/components/InsightSeals";
+import { HappyAnswer, InsightSeals } from "@/components/InsightSeals";
 import { bestWorstDays, fortuneAccuracy, growingSeries, habitOf, happinessSeries, monthlySeries, moodTop, nextUnlock, streakOf, type PickedDay } from "@/lib/stats/extra";
 import { BestWorstDays, type DayCard, type ForecastCard } from "@/components/BestWorstDays";
 import { forecastWindow, type ForecastDay } from "@/lib/stats/forecast";
@@ -29,7 +34,6 @@ import { HappinessChart } from "@/components/HappinessChart";
 import { MonthCalendar, type DayInfo } from "@/components/MonthCalendar";
 import { buildMonth, resolveMonth } from "@/lib/calendar";
 import { addDays, formatKoreanDate, parseYmd } from "@/lib/time";
-import { fitPercent } from "@/lib/fortune/personal";
 import { dayGanji } from "@/lib/ganji";
 import { byBranch, byElement, byStem, ganjiGrid, highlights } from "@/lib/stats/ganji";
 import { todayKST } from "@/lib/time";
@@ -58,7 +62,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
   const calYm = resolveMonth(dParam ? dParam.slice(0, 7) : m, today);
   // 2026-10-24: 저장하면 쓰기 폼이 여기로 온다 (/me?d=날짜&saved=날짜&at=시각, actions.ts). 팡은 저장한 날의 기록으로 — 오늘 화면에서 옮겨 왔다
   const savedDate = saved && parseYmd(saved) && saved <= today ? saved : null;
-  const [profile, total, all, fortuneScores, monthEntries, savedEntry, recent, paidOpen, votes, recordRows] = await Promise.all([
+  const [profile, total, all, fortuneScores, monthEntries, savedEntry, recent, paidOpen, votes, recordRows, savedMorning] = await Promise.all([
     getSajuProfile(supabase, user.id),
     countEntries(supabase, user.id),
     listEntriesForStats(supabase, user.id),
@@ -73,6 +77,8 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
     listFortuneVotes(supabase, user.id),
     // 명세 50 (2026-11-20): 날짜 낱장의 "전체 보기" 목록과, 달력에 없는 달의 날짜 낱장(가장 행복했던 날 등)에 쓴다. 최근 400개
     listEntries(supabase, user.id, 400),
+    // 명세 65 (2026-12-15): 저장 팡의 "아침 운세" 한 줄 — 그날 운세 캐시의 headline (없으면 null, 새로 만들지 않는다)
+    savedDate ? readFortuneHeadline(supabase, user.id, savedDate) : Promise.resolve(null),
   ]);
   // 생년월일이 없으면 먼저 받는다 (로그인 사용자와 같은 규칙)
   if (!profile) redirect("/onboarding?next=/me");
@@ -107,15 +113,16 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
     const g = dayGanji(p.date);
     return { date: p.date, label: formatKoreanDate(p.date).replace(/\s*\S+요일$/, ""), happiness: p.happiness, moods: p.moods, ganjiKo: g.ko, faceSrc: characterOfGanji(g.ko).faceSrc };
   };
-  // 다음 달 좋은 날·조심할 날 예상 (2026-10-31): 오늘 운세 점수와 같은 계산을 다음 달 매일에 (코드만, 약 0.2초)
+  // 앞날 좋을 날 예상 (2026-10-31): 오늘 운세 점수와 같은 계산을 앞날 매일에 (코드만, 약 0.2초)
   const toForecast = (f: ForecastDay | null): ForecastCard | null =>
     f ? { date: f.date, label: formatKoreanDate(f.date).replace(/\s*\S+요일$/, ""), ganjiKo: f.ganjiKo, faceSrc: characterOfGanji(f.ganjiKo).faceSrc, reason: f.reason } : null;
-  // 명세 47 (2026-11-17): 오늘 다음 날부터 30일의 좋을 날·조심할 날 셋씩(칩은 [0]), 물음 인장 둘의 답. 계산만 해 둔다 — 화면은 디자인 쪽이 붙인다
+  // 명세 47 (2026-11-17): 오늘 다음 날부터 30일의 좋을 날 셋(칩은 [0]), 물음 인장 둘의 답. 계산만 해 둔다 — 화면은 디자인 쪽이 붙인다
+  // 명세 60 → 66 (2026-12-07 주인 결정 — 운을 높낮이로 보이지 않는다): 계산(forecastWindow)은 그대로 두고, 화면에는 좋을 날 쪽만 넘긴다
   // 2026-12-02: 달력은 다음 달까지만 넘어간다(resolveMonth). 30일 창이 그 뒤 달로 넘어가면(1월 30 · 31일) 칩이 닿지 않는 날을 가리키므로 다음 달 말일에서 자른다
   const [ty, tm] = today.split("-").map(Number) as [number, number, number];
   const untilNextMonthEnd = Math.round((Date.UTC(ty, tm + 1, 0) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
   const window30 = forecastWindow({ pillars: profile.pillars, profile: birthProfileOf(profile), entries: all, from: today, days: Math.min(30, untilNextMonthEnd), pick: 3 });
-  const windowCards = { best: window30.best.map((f) => toForecast(f)!), worst: window30.worst.map((f) => toForecast(f)!) };
+  const windowCards = { best: window30.best.map((f) => toForecast(f)!) };
   const happy = happyWhen(all, profile.pillars.day.stem);
   const versus = forecastVersus(all, fortuneScores);
   // 명세 50: 있었던 일마다 그날의 행복도 평균(영역별 행복도 자리를 대신한다), 전체 기록 목록(최근 것부터)
@@ -128,10 +135,9 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
   }));
   const insightOpen = all.length >= INSIGHT_UNLOCK_DAYS;
   const insightLeft = Math.max(0, INSIGHT_UNLOCK_DAYS - all.length);
-  // 달력 도장(표시 재료): 앞으로 30일의 좋을 날 셋 · 조심할 날 셋 (명세 47 — 전에는 다음 달 하루씩 fc)
-  const forecastMarks: Record<string, "best" | "worst"> = {};
+  // 달력 도장(표시 재료): 앞으로 30일의 좋을 날 셋 (명세 47 → 60 — 나머지 앞날 칸은 표시 없이, 누르면 앞날 낱장)
+  const forecastMarks: Record<string, "best"> = {};
   for (const f of window30.best) forecastMarks[f.date] = "best";
-  for (const f of window30.worst) forecastMarks[f.date] = "worst";
   const allPick = bestWorstDays(all);
   // 명세 47: 가장 행복했던 날(+ 작게 힘든 날)은 "나는 언제 행복했지?" 낱장 안으로 — 전체 기록의 하루씩
   const dayCards = <BestWorstDays best={toCard(allPick.best)} worst={toCard(allPick.worst)} />;
@@ -146,13 +152,17 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
   const cells = ganjiGrid(all);
   // 2026-10-31: 내 사주는 요약 카드, 누르면 그 아래에 만세력이 펼쳐진다 (SajuChartPanel)
   const chart = sajuChart(profile.pillars, birthProfileOf(profile), today);
+  // 명세 67: "올해 흐름" 낱장(12월은 다음 해). 토스 me-view.ts와 같은 함수 · 같은 인자
+  const yearFlow = yearFlowOf(profile.pillars, today);
   // v3.10: 오늘 화면에서 뺀 "기록 N일째"를 여기로. 60칸 중 채운 칸 = 기록이 1건 이상인 간지 수
   const filledCells = cells.filter((c) => c.n > 0).length;
   // 명세 47 기록 한 줄에 쓰는 "이번 달 N일" — 전에는 StatsSummary에 넘기는 자리에서 바로 불렀다(같은 habitOf, 한 번만 부르게 올렸다)
   const habit = habitOf(all, today);
 
   return (
-    <main className="flex flex-col gap-6">
+    <main className="relative flex flex-col gap-6" data-corner="gear">
+      {/* 명세 57 · 58 → 66: 설정으로 가는 길은 오른쪽 위 톱니 — 오늘 · 쓰기 · 나 같은 자리 */}
+      <SettingsGear />
       <TrackOnMount event="stats_view" props={{ view: isCal ? "calendar" : "grid" }} />
       {/* 저장 완료 "팡" — 방금 저장하고 온 한 번 (톤 v3.1, 카드는 저장한 날 일진 + char-frame 틀, 05 v3.5). 2026-10-24 오늘 화면에서 여기로.
           닫히면 아래 #me-records(달력·그래프)로 내려간다 (SaveBurst) */}
@@ -169,14 +179,12 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
           recentHappiness={recentHappiness}
           happiness={burstEntry.happiness}
           when={burstWhen}
+          morning={savedMorning}
+          unlockLeft={INSIGHT_UNLOCK_DAYS - all.length}
           signature={`${savedDate}|${at ?? ""}|${burstEntry.happiness}|${burstEntry.moods.join(",")}|${burstEntry.note ?? ""}|${burstEntry.promise ?? ""}`}
         />
       )}
       <header className="relative flex flex-col items-center pt-2">
-        {/* 설정은 한곳에 모았다 (docs/ANON_START.md 3절): Google 연결 · 알림 · 생년월일 · 앱으로 두기 · 로그아웃 */}
-        <Link href="/settings" prefetch={true} className="tap absolute -top-3 right-0 text-sm text-muted underline underline-offset-4">
-          설정
-        </Link>
         {/* 제목 자리 = 내 카드 (v3.3 → v3.8 정사각): 폭 54%, 이 화면의 그림 하나. 카드 자체가 테두리를 가지고 있어 틀을 더 두르지 않는다 */}
         <img src={me.cardSrc} alt={`내 카드 ${me.ganjiKo}`} width={1080} height={1080} className="h-auto w-[54%] max-w-[220px]" />
         <h1 className="mt-3 font-serif text-[20px] leading-snug">
@@ -229,8 +237,10 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
       </SheetTrigger>
 
       <section id="me-records" className="me-sep me-sep--wide flex flex-col gap-4">
-        {/* 명세 47 칩 둘: 앞으로 30일의 가장 좋을 날 · 조심할 날 — 누르면 아래 달력이 그 달로 넘어가 그 칸이 골라진다 */}
-        <MeForecastChips best={windowCards.best[0] ?? null} worst={windowCards.worst[0] ?? null} />
+        {/* 명세 47 → 60 칩 하나: 앞으로 30일의 가장 좋을 날 — 누르면 아래 달력이 그 달로 넘어가 그 칸이 골라진다 */}
+        <MeForecastChips best={windowCards.best[0] ?? null} />
+        {/* 명세 67: 올해 흐름 낱장 — 앞을 보는 내용끼리(칩 아래, 달력 위). 자리 · 모양은 디자이너 */}
+        <YearFlowCard flow={yearFlow} />
         <div>
           {/* v3.22: 머리표·설명 문장 없음 — 달력은 보면 안다. v3.13 Q6 = B: 같은 자리에서 60갑자 / 달력 전환 (링크, JS 없음). 모양은 디자이너(.view-switch) */}
           <nav className="view-switch" aria-label="보기">
@@ -243,7 +253,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
           </nav>
         </div>
         {isCal ? (
-          <MonthCalendar cal={calMonth} days={calDays} today={today} forecast={forecastMarks} />
+          <MonthCalendar cal={calMonth} days={calDays} today={today} forecast={forecastMarks} hasRecords={records.length > 0} />
         ) : (
           <>
             {/* 명세 47: 모은 카드 수는 머리에서 격자 보기 머리로 */}
@@ -270,8 +280,8 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
         )}
         {/* 명세 47 물음 인장 둘: 기록 7일부터 열린다. 누르면 답 낱장 */}
         <InsightSeals open={insightOpen} left={insightLeft} />
-        {/* 기록 0일 = 첫 기록 카드, 그 뒤 = 접힌 "자세한 통계" 서랍 하나(그래프 · 습관 · 기분 · 있었던 일 · 맞춤도 · 글자별) */}
-        <StatsSummary h={h} fitPercent={fitPercent(all.length)} stems={byStem(all)} branches={byBranch(all)} elements={byElement(all)} moods={moods} streak={streak} chart={<HappinessChart series={series} yearSeries={yearSeries} emptyArt={me.characterSrc} />} chartReady={chartReady} unlock={unlock} accuracy={accuracy} writeHref="/write" />
+        {/* 기록 0일 = 첫 기록 카드, 그 뒤 = 접힌 "자세한 통계" 서랍 하나(그래프 · 기분 · 글자별 · 기록 요약) */}
+        <StatsSummary h={h} stems={byStem(all)} branches={byBranch(all)} elements={byElement(all)} moods={moods} streak={streak} chart={<HappinessChart series={series} yearSeries={yearSeries} emptyArt={me.characterSrc} />} chartReady={chartReady} unlock={unlock} accuracy={accuracy} writeHref="/write" />
       </section>
 
       {/* ── 낱장 셋 (명세 47): 같은 틀(Sheet). 한 번에 하나만 열린다. 저장 직후(?saved=)에도 저절로 열리지 않는다 ── */}
@@ -311,6 +321,8 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
       <GanjiSheet cells={cells.map((c) => ({ index: c.index, ko: c.ko, n: c.n, mean: c.mean }))} records={records} todayIndex={todayIndex} today={today} />
       {/* 날짜 낱장과 전체 목록(명세 50): 달력 칸 · 두 날 · 예상의 날 줄 · 목록 어디서 누르든 같은 낱장. 주소 ?d=로 들어오면 뜬 채 시작한다 */}
       <DaySheet records={records} days={calDays} forecast={forecastMarks} forecastCards={windowCards} today={today} />
+      {/* 앞날 낱장(명세 57 → 66): 표시 없는 앞날 칸을 누르면 뜬다 — 그날의 간지 얼굴과 한 줄뿐 (MonthCalendar가 연다) */}
+      <FutureDaySheet />
       {/* 물음 인장의 답 낱장 둘 — 인장이 열렸을 때만 그린다 */}
       {insightOpen && (
         <Sheet id="sheet-happy" name="happy" title="나는 언제 행복했지?">
@@ -319,7 +331,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
       )}
       {insightOpen && (
         <Sheet id="sheet-versus" name="versus" title="예상은 맞았을까?">
-          <VersusAnswer versus={versus} />
+          <VersusWords versus={versus} />
         </Sheet>
       )}
       {/* v3.16: "내 카드 공유" 섹션은 없앴다 — 공유는 오늘 화면 운세 카드의 "공유"(오늘의 운세 한 장)로 */}

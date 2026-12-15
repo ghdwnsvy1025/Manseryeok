@@ -7,7 +7,6 @@ import { happinessTier, moodTone } from "@/lib/entry";
 
 interface Props {
   h: Highlights;
-  fitPercent: number;
   stems: Bucket[];
   branches: Bucket[];
   elements: Bucket[];
@@ -33,8 +32,8 @@ interface Props {
   writeHref?: string;
 }
 
-/** 기록 0일 = 첫 기록 카드 하나. 그 뒤 = 접힌 "자세한 통계" 서랍 하나(명세 47) — 그래프 · 기록 습관 · 영역 · 기분 · 있었던 일 · 맞춤도 · 글자별 막대. 기간 약속·재촉 문구는 쓰지 않는다 */
-export function StatsSummary({ h, fitPercent, stems, branches, elements, moods, habit, chart, states, areas, chartReady = true, unlock = null, accuracy, areaDetail, writeHref = "/write" }: Props) {
+/** 기록 0일 = 첫 기록 카드 하나. 그 뒤 = 접힌 "자세한 통계" 서랍 하나(명세 47) — 그래프 · 기분 · 글자별 막대 · 기록 요약 세 칸. 기간 약속·재촉 문구는 쓰지 않는다 */
+export function StatsSummary({ h, stems, branches, elements, moods, habit, chart, states, areas, chartReady = true, unlock = null, accuracy, areaDetail, writeHref = "/write" }: Props) {
   // v3.13: 점 대신 이름–값 줄 (왼쪽 무엇, 오른쪽 간지 + 평균 + 횟수).
   // 2026-10-31: 날짜 하나를 집는 "가장 행복한 날" 카드가 생겨, 간지 평균 줄은 "나와 잘 맞는 간지 / 버거운 간지"로 이름을 바꿨다
   const facts: { label: string; ganji: string; mean: number | null; n: number }[] = [];
@@ -69,7 +68,7 @@ export function StatsSummary({ h, fitPercent, stems, branches, elements, moods, 
     );
   }
 
-  // 명세 47 (톤 v3.51): 본문에는 통계 카드가 없다 — 그래프 · 기록 습관 · 영역 · 기분 · 있었던 일 · 맞춤도 · 글자별 막대가 전부 "자세한 통계" 서랍 안으로 내려왔다.
+  // 명세 47 (톤 v3.51): 본문에는 통계 카드가 없다 — 그래프 · 기분 · 글자별 막대 · 기록 요약이 전부 "자세한 통계" 서랍 안으로 내려왔다.
   // 빼는 것은 없고 자리만 옮겼다. 서랍 안은 카드 속 카드가 되지 않게 틀을 벗기고 녹갈 0.5px 괘선으로만 나눈다(.more-stats .card-light)
   // "적중"이라는 말과 백분율은 쓰지 않는다(명세 47) — 다음에 열리는 것의 이름도 화면에서는 "운세에 답한 날"로 읽는다(이름은 lib/stats/extra.ts nextUnlock이 준다)
   // 명세 51: 영역 통계는 없다 — "다음에 열리는 것"이 영역 항목이면(lib nextUnlock이 준다) 그 줄을 그리지 않는다
@@ -131,26 +130,9 @@ export function StatsSummary({ h, fitPercent, stems, branches, elements, moods, 
         </div>
 
         <div className="card-frame card-light card-paper px-5 py-4">
-          <div className="flex items-baseline justify-between">
-            {/* v3.14: 맞춤도 뜻은 "?"를 누르면 한 줄 (details, JS 없음) */}
-            <details className="fit-help">
-              <summary className="text-[15px] font-bold [&::-webkit-details-marker]:hidden">
-                맞춤도 <span className="fit-help__q" aria-label="맞춤도가 뭔가요">?</span>
-              </summary>
-              <p className="fit-help__text">내 기록이 운세 점수에 반영된 정도예요. 기록이 쌓일수록 올라요.</p>
-            </details>
-            <span className="font-serif text-[32px] leading-none">
-              {fitPercent}
-              <span className="text-[17px] text-muted">%</span>
-            </span>
-          </div>
-
-          {/* 맞춤도 게이지 — 0~100 */}
-          <span className="meter mt-2" aria-hidden>
-            <span className="meter__fill" style={{ width: `${fitPercent}%` }} />
-          </span>
-          {/* v3.14 Q3 = A: 설명 문장 대신 숫자 세 칸 (숫자 크게, 이름 아래 작게). 모양은 디자이너(.stat3*) */}
-          <ul className="stat3 mt-3" aria-label="기록 요약">
+          {/* 명세 60 → 66 (2026-12-07 주인 결정): 내 기록이 운세 점수에 얼마나 들어갔는지 보이던 큰 숫자(%) · "?" 풀이 · 게이지는 그리지 않는다 — 기록 요약 세 칸만 남는다 */}
+          {/* v3.14 Q3 = A: 숫자 세 칸 (숫자 크게, 이름 아래 작게). 모양은 디자이너(.stat3*) */}
+          <ul className="stat3" aria-label="기록 요약">
             <li className="stat3__item">
               <span className="stat3__value">
                 {h.total}

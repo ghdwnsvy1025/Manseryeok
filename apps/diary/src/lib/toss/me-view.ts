@@ -10,6 +10,7 @@ import { birthProfileOf, type EntryRow, type SajuProfileRow, type StatsEntry } f
 import { fitPercent } from "../fortune/personal";
 import { dayGanji } from "../ganji";
 import { sajuChart } from "../saju/chart";
+import { yearFlowOf } from "../saju/yearFlow";
 import { bestWorstDays, fortuneAccuracy, growingSeries, habitOf, happinessSeries, monthlySeries, moodTop, nextUnlock, streakOf, type PickedDay } from "../stats/extra";
 import { forecastWindow, type ForecastDay } from "../stats/forecast";
 import { byBranch, byElement, byStem, ganjiGrid, highlights } from "../stats/ganji";
@@ -50,6 +51,8 @@ export interface MeViewInput extends MeQuery {
   monthEntries: EntryRow[];
   /** savedDate가 있으면 getEntry(savedDate), 없으면 null */
   savedEntry: EntryRow | null;
+  /** 명세 65: savedDate가 있으면 그날 운세 캐시의 headline(readFortuneHeadline), 없으면 null */
+  savedMorning?: string | null;
   /** savedDate가 있으면 listEntries(8), 없으면 [] */
   recent: EntryRow[];
   /** listFortuneVotes */
@@ -62,7 +65,7 @@ const strip = (label: string): string => label.replace(/\s*\S+요일$/, "");
 const dayEntryOf = (e: EntryRow): MeDayEntry => ({ happiness: e.happiness, moods: e.moods, note: e.note, areas: e.areas ?? null, states: e.states ?? null, tomorrowNote: e.tomorrow_note ?? null });
 
 export function meViewOf(input: MeViewInput): MeView {
-  const { today, profile, all, fortuneScores, monthEntries, savedEntry, recent, votes, recordRows, calYm, savedDate } = input;
+  const { today, profile, all, fortuneScores, monthEntries, savedEntry, recent, votes, recordRows, calYm, savedDate, savedMorning = null } = input;
 
   // 달력: 그 달 기록을 한 번에 받아 날짜 낱장을 화면에서 바로 그린다
   const calMonth = buildMonth(calYm, all, today);
@@ -109,6 +112,8 @@ export function meViewOf(input: MeViewInput): MeView {
       happiness: savedEntry.happiness,
       recentHappiness: recent.filter((e) => e.entry_date !== savedDate).slice(0, 7).map((e) => e.happiness),
       signatureTail: `${savedEntry.happiness}|${savedEntry.moods.join(",")}|${savedEntry.note ?? ""}|${savedEntry.promise ?? ""}`,
+      morning: savedMorning,
+      unlockLeft: INSIGHT_UNLOCK_DAYS - all.length,
     };
   }
 
@@ -117,6 +122,7 @@ export function meViewOf(input: MeViewInput): MeView {
     habitThisMonth: habitOf(all, today).thisMonth,
     streak: streakOf(all, today),
     chart: sajuChart(profile.pillars, birthProfileOf(profile), today),
+    yearFlow: yearFlowOf(profile.pillars, today),
     forecast: { best: window30.best.map(toForecast), worst: window30.worst.map(toForecast), marks },
     calendar: { month: calMonth, days: calDays },
     grid: { cells, todayIndex: dayGanji(today).index, filled: cells.filter((c) => c.n > 0).length },

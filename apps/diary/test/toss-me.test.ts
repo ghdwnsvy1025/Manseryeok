@@ -237,7 +237,18 @@ describe("GET /api/toss/me", () => {
       happiness: 9,
       recentHappiness: [6, 4],
       signatureTail: "9|기쁨,평온|좋은 날|",
+      morning: null,
+      unlockLeft: 4,
     });
+    // 명세 65: 그날 운세 캐시가 있으면 headline이 실린다 — 남의 운세는 안 실린다, headline 없는 옛 캐시는 null
+    db.rowsOf("night_fortunes").push(
+      { user_id: B, fortune_date: TODAY, score: 2, content: { headline: "남의 운세" } },
+      { user_id: A, fortune_date: "2026-12-01", score: 5, content: { band: "무난" } },
+    );
+    expect(((await getMe(`?saved=${TODAY}`)).me as MeView).saved?.morning).toBeNull();
+    db.rowsOf("night_fortunes").push({ user_id: A, fortune_date: TODAY, score: 7, content: { headline: "  말이 부드럽게 나오는 날이에요 " } });
+    expect(((await getMe(`?saved=${TODAY}`)).me as MeView).saved?.morning).toBe("말이 부드럽게 나오는 날이에요");
+    expect(((await getMe("?saved=2026-12-01")).me as MeView).saved?.morning).toBeNull();
     expect(((await getMe("?saved=2026-12-01")).me as MeView).saved).toMatchObject({ when: "어제", whenKind: "yesterday", recentHappiness: [9, 4] });
     expect(((await getMe("?saved=2026-11-30")).me as MeView).saved).toMatchObject({ when: "11월 30일", whenKind: "past" });
     // 남의 기록만 있는 날 · 앞날 · 엉터리

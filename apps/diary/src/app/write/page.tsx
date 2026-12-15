@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Booting } from "@/components/Booting";
+import { SettingsGear } from "@/components/CornerButton";
 import { BURST_ASSETS } from "@/components/BurstPreload";
 import { characterOfGanji } from "@/lib/character";
 import { getUser } from "@/lib/supabase/server";
@@ -50,7 +51,9 @@ export default async function WritePage({ searchParams }: { searchParams: Promis
   if (!profile) redirect(`/onboarding?next=${encodeURIComponent(`/write?date=${date}`)}`);
 
   return (
-    <main>
+    <main className="relative" data-corner="gear">
+      {/* 명세 57 · 58 → 66: 오른쪽 위 톱니(설정). 머리 글자가 톱니 밑으로 들어가지 않게 비우는 일은 globals.css가 한다 */}
+      <SettingsGear />
       {/* 2026-10-24: 새벽 0~4시 어제로 열렸으면 "어제 일기를 쓸까요?" 한 번 묻는다 (어제 그대로 / 오늘로). 아래 .night-carry 띠는 그대로 남는다 */}
       {carried && <NightCarryDialog date={date} label={dateLabel} todayHref={`/write?date=${today}`} />}
       <header className="mb-5">
@@ -60,7 +63,7 @@ export default async function WritePage({ searchParams }: { searchParams: Promis
         {carried && (
           <p className="night-carry text-sm">
             어젯밤({dateLabel}) 기록으로 남겨요{" "}
-            <Link href={`/write?date=${today}`} className="underline underline-offset-4">
+            <Link href={`/write?date=${today}`} className="hit underline underline-offset-4">
               오늘로 바꾸기
             </Link>
           </p>
@@ -68,17 +71,17 @@ export default async function WritePage({ searchParams }: { searchParams: Promis
         <h1 className="mt-1 font-serif text-[26px] leading-snug">
           {dateLabel} <span className="text-ganji">{ganji.ko}일</span>, {isToday ? "오늘" : carried ? "어젯밤" : "그날"} 하루
         </h1>
-        {/* 날짜 앞뒤 이동 (B7). 없는 쪽은 자리만 비운다 */}
+        {/* 날짜 앞뒤 이동 (B7). 없는 쪽은 자리만 비운다. 글자는 그대로 작고, 누르는 자리만 44px(.hit — 명세 59 → 66) */}
         <nav aria-label="다른 날" className="mt-2 flex items-center justify-between text-sm text-muted">
           {nav.prev ? (
-            <Link href={nav.prev} className="underline underline-offset-4">
+            <Link href={nav.prev} className="hit underline underline-offset-4">
               ‹ 어제
             </Link>
           ) : (
             <span />
           )}
           {nav.next ? (
-            <Link href={nav.next} className="underline underline-offset-4">
+            <Link href={nav.next} className="hit underline underline-offset-4">
               내일 ›
             </Link>
           ) : (
