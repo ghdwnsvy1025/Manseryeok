@@ -10,13 +10,12 @@ import { birthProfileOf, type EntryRow, type SajuProfileRow, type StatsEntry } f
 import { fitPercent } from "../fortune/personal";
 import { dayGanji } from "../ganji";
 import { sajuChart } from "../saju/chart";
-import { yearFlowOf } from "../saju/yearFlow";
 import { bestWorstDays, fortuneAccuracy, growingSeries, habitOf, happinessSeries, monthlySeries, moodTop, nextUnlock, streakOf, type PickedDay } from "../stats/extra";
 import { forecastWindow, type ForecastDay } from "../stats/forecast";
 import { byBranch, byElement, byStem, ganjiGrid, highlights } from "../stats/ganji";
 import { forecastVersus, happyWhen, INSIGHT_UNLOCK_DAYS } from "../stats/insight";
 import { stateByGlyph } from "../stats/states";
-import { addDays, formatKoreanDate, parseYmd } from "../time";
+import { addDays, formatKoreanDate, parseYmd, relativeDayWord } from "../time";
 import type { MeDayCard, MeDayEntry, MeDayInfo, MeForecastCard, MeSaved, MeView } from "./contract";
 
 export interface MeQuery {
@@ -107,7 +106,7 @@ export function meViewOf(input: MeViewInput): MeView {
       ganjiKo: g.ko,
       ganjiHanja: g.hanja,
       cardSrc: characterOfGanji(g.ko).cardSrc,
-      when: savedDate === today ? "오늘" : savedDate === yesterday ? "어제" : strip(formatKoreanDate(savedDate)),
+      when: relativeDayWord(savedDate, today),
       whenKind: savedDate === today ? "today" : savedDate === yesterday ? "yesterday" : "past",
       happiness: savedEntry.happiness,
       recentHappiness: recent.filter((e) => e.entry_date !== savedDate).slice(0, 7).map((e) => e.happiness),
@@ -122,7 +121,6 @@ export function meViewOf(input: MeViewInput): MeView {
     habitThisMonth: habitOf(all, today).thisMonth,
     streak: streakOf(all, today),
     chart: sajuChart(profile.pillars, birthProfileOf(profile), today),
-    yearFlow: yearFlowOf(profile.pillars, today),
     forecast: { best: window30.best.map(toForecast), worst: window30.worst.map(toForecast), marks },
     calendar: { month: calMonth, days: calDays },
     grid: { cells, todayIndex: dayGanji(today).index, filled: cells.filter((c) => c.n > 0).length },

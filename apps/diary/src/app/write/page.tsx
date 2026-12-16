@@ -7,7 +7,7 @@ import { characterOfGanji } from "@/lib/character";
 import { getUser } from "@/lib/supabase/server";
 import { getEntry, getSajuProfile } from "@/lib/db";
 import { dayGanji } from "@/lib/ganji";
-import { addDays, formatKoreanDate, hourKST, todayKST } from "@/lib/time";
+import { addDays, formatKoreanDate, hourKST, relativeDayWord, todayKST } from "@/lib/time";
 import { NIGHT_CUTOFF_HOUR, nightCarryDate, resolveWriteDate, writeDateLinks } from "@/lib/writeNav";
 import { WritePreload } from "@/components/WritePreload";
 import { NightCarryDialog } from "@/components/NightCarryDialog";
@@ -98,6 +98,8 @@ export default async function WritePage({ searchParams }: { searchParams: Promis
         date={date}
         when={isToday ? "today" : carried ? "last_night" : "past"}
         warmAssets={[characterOfGanji(ganji.ko).cardSrc, ...BURST_ASSETS]}
+        // 명세 68: 저장을 누르는 순간 띄울 팡 재료 (나 화면 me/page.tsx의 팡과 같은 카드 · 같은 말)
+        burst={{ ganjiKo: ganji.ko, ganjiHanja: ganji.hanja, cardSrc: characterOfGanji(ganji.ko).cardSrc, when: relativeDayWord(date, today) }}
         notePlaceholder={isToday ? "오늘 기억하고 싶은 일 하나" : carried ? "어젯밤까지의 하루, 기억하고 싶은 일 하나" : "그날 기억하고 싶은 일 하나"}
         initial={
           existing

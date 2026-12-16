@@ -11,6 +11,8 @@ import { LinkPromptCard } from "@/components/LinkPromptCard";
 import { RememberAccount } from "@/components/RememberAccount";
 import { TomorrowNote } from "@/components/TomorrowNote";
 import { TodayEntryCard } from "@/components/TodayEntryCard";
+import { YearFlowCard } from "@/components/YearFlowCard";
+import { yearFlowOf } from "@/lib/saju/yearFlow";
 import { getUser } from "@/lib/supabase/server";
 import { birthProfileOf, getEntry, getFortuneVote, getLinkPromptState, getSajuProfile, listEntriesForStats, readFortuneCacheRow } from "@/lib/db";
 import { characterOf, characterOfGanji } from "@/lib/character";
@@ -127,6 +129,8 @@ export default async function TodayPage() {
   // 명세 59 3번 → 66: 낮에 아직 안 쓴 날은 "오늘 기록하기" 금색 버튼이 펼친 운세 카드 밑(화면 두 장 아래)에 있다 —
   // 머리 아래에 작은 글자 링크 하나로 쓰기까지 가는 길을 낸다(금색 면 아님). 기록이 있는 날 · 밤 · 새벽(카드가 접혀 기록 카드가 이미 위에 있다)에는 두지 않는다
   const quickWrite = !entry && !carry && defaultOpen && Boolean(cachedFortune);
+  // 명세 68 (2026-12-16 주인 "추천대로"): 올해 흐름은 나 탭에서 여기로 — 운세끼리 한 화면에. 오늘 운세 카드 바로 아래. 토스 today.ts와 같은 함수 · 같은 인자
+  const yearFlow = yearFlowOf(profile.pillars, today);
   // 오늘의 기록 카드 아래 두 줄 (2026-10-09 Q4 = C): 카드 획득 + 지표
   const sameGanjiTimes = entries.filter((e) => e.day_ganji_index === ganji.index).length;
   const metCards = new Set(entries.map((e) => e.day_ganji_index)).size;
@@ -223,6 +227,8 @@ export default async function TodayPage() {
       {yesterdayEntry?.tomorrow_note && <TomorrowNote date={today} text={yesterdayEntry.tomorrow_note} />}
       {/* 순서 고정: 운세 카드가 늘 위, 기록 카드가 아래 (톤 v3) */}
       {fortuneCard}
+      {/* 명세 68: 올해 흐름 — 운세 카드 아래. 모양(접힌 띠 → 펼침)은 디자이너 */}
+      <YearFlowCard flow={yearFlow} />
       {writeCard}
       {/* 첫 저장 직후(그리고 7건째) 한 번: Google 연결 안내 (docs/ANON_START.md 2절) */}
       {showLinkPrompt && <LinkPromptCard nextCount={linkState.promptCount + 1} />}

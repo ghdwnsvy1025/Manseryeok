@@ -4,7 +4,7 @@ import type { Element } from "@saju/engine";
 import { getUser } from "@/lib/supabase/server";
 import { GanjiGrid } from "@/components/GanjiGrid";
 import { BurstPreload } from "@/components/BurstPreload";
-import { SaveBurst } from "@/components/SaveBurst";
+import { BurstLanding } from "@/components/BurstHost";
 import { Booting } from "@/components/Booting";
 import { characterOf, characterOfGanji } from "@/lib/character";
 import { StatsSummary } from "@/components/StatsSummary";
@@ -12,8 +12,6 @@ import { stateByGlyph } from "@/lib/stats/states";
 import { TrackOnMount } from "@/components/track/TrackOnMount";
 import { birthProfileOf, countEntries, getEntry, getSajuProfile, listEntries, listEntriesInMonth, listEntriesForStats, listFortuneScores, listFortuneVotes, readFortuneHeadline } from "@/lib/db";
 import { sajuChart } from "@/lib/saju/chart";
-import { yearFlowOf } from "@/lib/saju/yearFlow";
-import { YearFlowCard } from "@/components/YearFlowCard";
 import { paidReadingOpen } from "@/lib/sajucow";
 import { SajuChartPanel } from "@/components/SajuChartPanel";
 import { Sheet, SheetTrigger } from "@/components/Sheet";
@@ -33,7 +31,7 @@ import { forecastVersus, happyWhen, INSIGHT_UNLOCK_DAYS } from "@/lib/stats/insi
 import { HappinessChart } from "@/components/HappinessChart";
 import { MonthCalendar, type DayInfo } from "@/components/MonthCalendar";
 import { buildMonth, resolveMonth } from "@/lib/calendar";
-import { addDays, formatKoreanDate, parseYmd } from "@/lib/time";
+import { addDays, formatKoreanDate, parseYmd, relativeDayWord } from "@/lib/time";
 import { dayGanji } from "@/lib/ganji";
 import { byBranch, byElement, byStem, ganjiGrid, highlights } from "@/lib/stats/ganji";
 import { todayKST } from "@/lib/time";
@@ -87,7 +85,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
   const burstEntry = savedDate ? savedEntry : null;
   const burstGanji = dayGanji(savedDate ?? today);
   const burstCharacter = characterOfGanji(burstGanji.ko);
-  const burstWhen = !savedDate || savedDate === today ? "오늘" : savedDate === addDays(today, -1) ? "어제" : formatKoreanDate(savedDate).replace(/\s*\S+요일$/, "");
+  const burstWhen = relativeDayWord(savedDate ?? today, today);
   const recentHappiness = recent.filter((e) => e.entry_date !== savedDate).slice(0, 7).map((e) => e.happiness);
   const h = highlights(all);
   const selected = cell !== undefined && /^\d{1,2}$/.test(cell) && Number(cell) < 60 ? Number(cell) : null;
@@ -152,8 +150,6 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
   const cells = ganjiGrid(all);
   // 2026-10-31: 내 사주는 요약 카드, 누르면 그 아래에 만세력이 펼쳐진다 (SajuChartPanel)
   const chart = sajuChart(profile.pillars, birthProfileOf(profile), today);
-  // 명세 67: "올해 흐름" 낱장(12월은 다음 해). 토스 me-view.ts와 같은 함수 · 같은 인자
-  const yearFlow = yearFlowOf(profile.pillars, today);
   // v3.10: 오늘 화면에서 뺀 "기록 N일째"를 여기로. 60칸 중 채운 칸 = 기록이 1건 이상인 간지 수
   const filledCells = cells.filter((c) => c.n > 0).length;
   // 명세 47 기록 한 줄에 쓰는 "이번 달 N일" — 전에는 StatsSummary에 넘기는 자리에서 바로 불렀다(같은 habitOf, 한 번만 부르게 올렸다)
@@ -164,23 +160,18 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
       {/* 명세 57 · 58 → 66: 설정으로 가는 길은 오른쪽 위 톱니 — 오늘 · 쓰기 · 나 같은 자리 */}
       <SettingsGear />
       <TrackOnMount event="stats_view" props={{ view: isCal ? "calendar" : "grid" }} />
-      {/* 저장 완료 "팡" — 방금 저장하고 온 한 번 (톤 v3.1, 카드는 저장한 날 일진 + char-frame 틀, 05 v3.5). 2026-10-24 오늘 화면에서 여기로.
-          닫히면 아래 #me-records(달력·그래프)로 내려간다 (SaveBurst) */}
+      {/* 저장 완료 "팡" — 방금 저장하고 온 한 번 (톤 v3.1, 05 v3.5). 2026-10-24 오늘 화면에서 여기로.
+          명세 68 (2026-12-16): 팡은 쓰기에서 저장을 누르는 순간 이미 떠 있다(layout.tsx BurstHost). 여기서는 늦은 줄(그날 운세 · 남은 날 · 지난 도장)을 채우고,
+          새로고침 · 바로 들어온 때만 연다. 닫히면 아래 #me-records(달력·그래프)로 내려간다 (BurstLanding) */}
       {burstEntry && savedDate && <BurstPreload cardSrc={burstCharacter.cardSrc} />}
       {/* 저장 성공은 여기서 센다 (쓰기 폼은 redirect로 끝나 성공을 모른다). at로 한 번만 — 새로고침에 다시 안 센다 */}
       {burstEntry && savedDate && (
         <TrackOnMount event="diary_saved" props={{ when: savedDate === today ? "today" : savedDate === addDays(today, -1) ? "yesterday" : "past" }} once={`saved:${savedDate}|${at ?? ""}`} />
       )}
       {burstEntry && savedDate && (
-        <SaveBurst
-          ganjiKo={burstGanji.ko}
-          ganjiHanja={burstGanji.hanja}
-          cardSrc={burstCharacter.cardSrc}
-          recentHappiness={recentHappiness}
-          happiness={burstEntry.happiness}
-          when={burstWhen}
-          morning={savedMorning}
-          unlockLeft={INSIGHT_UNLOCK_DAYS - all.length}
+        <BurstLanding
+          base={{ date: savedDate, ganjiKo: burstGanji.ko, ganjiHanja: burstGanji.hanja, cardSrc: burstCharacter.cardSrc, happiness: burstEntry.happiness, when: burstWhen }}
+          extra={{ morning: savedMorning, unlockLeft: INSIGHT_UNLOCK_DAYS - all.length, recentHappiness }}
           signature={`${savedDate}|${at ?? ""}|${burstEntry.happiness}|${burstEntry.moods.join(",")}|${burstEntry.note ?? ""}|${burstEntry.promise ?? ""}`}
         />
       )}
@@ -239,8 +230,6 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
       <section id="me-records" className="me-sep me-sep--wide flex flex-col gap-4">
         {/* 명세 47 → 60 칩 하나: 앞으로 30일의 가장 좋을 날 — 누르면 아래 달력이 그 달로 넘어가 그 칸이 골라진다 */}
         <MeForecastChips best={windowCards.best[0] ?? null} />
-        {/* 명세 67: 올해 흐름 낱장 — 앞을 보는 내용끼리(칩 아래, 달력 위). 자리 · 모양은 디자이너 */}
-        <YearFlowCard flow={yearFlow} />
         <div>
           {/* v3.22: 머리표·설명 문장 없음 — 달력은 보면 안다. v3.13 Q6 = B: 같은 자리에서 60갑자 / 달력 전환 (링크, JS 없음). 모양은 디자이너(.view-switch) */}
           <nav className="view-switch" aria-label="보기">

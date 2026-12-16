@@ -1,0 +1,82 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { burstSnapshot, closeSaveBurst, dropSaveBurst, landSaveBurst, openSaveBurst, resetBurstForTest, subscribeBurst, type BurstBase, type BurstExtra } from "@/lib/burst";
+import { relativeDayWord } from "@/lib/time";
+
+// 명세 68: 저장 팡을 저장 버튼을 누르는 순간 띄우고, 나 화면이 서버 답으로 늦은 줄을 채운다
+const base: BurstBase = { date: "2026-12-16", ganjiKo: "갑진", ganjiHanja: "甲辰", cardSrc: "/cards-square/갑진.webp?v=2", happiness: 7, when: "오늘" };
+const extra: BurstExtra = { morning: "차분히 정리하는 날", unlockLeft: 3, recentHappiness: [5, 6] };
+
+const store = new Map<string, string>();
+beforeEach(() => {
+  resetBurstForTest();
+  store.clear();
+  (globalThis as { sessionStorage?: unknown }).sessionStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+  };
+});
+afterEach(() => {
+  delete (globalThis as { sessionStorage?: unknown }).sessionStorage;
+});
+
+describe("저장 팡 가게 (lib/burst.ts)", () => {
+  it("저장을 누르면 바로 열리고, 서버 답을 기다린다", () => {
+    let calls = 0;
+    subscribeBurst(() => calls++);
+    openSaveBurst(base);
+    const s = burstSnapshot();
+    expect(s?.base).toEqual(base);
+    expect(s?.extra).toBeNull();
+    expect(s?.closed).toBe(false);
+    expect(calls).toBe(1);
+  });
+
+  it("나 화면이 같은 날의 답을 주면 늦은 줄만 채운다 — 새로 열지 않는다", () => {
+    const id = openSaveBurst(base);
+    landSaveBurst({ ...base, when: "다른 말" }, extra, "2026-12-16|1|k");
+    const s = burstSnapshot();
+    expect(s?.id).toBe(id);
+    expect(s?.extra).toEqual(extra);
+    expect(s?.base.when).toBe("오늘");
+  });
+
+  it("저장이 실패하면 거둔다 · 다른 번호는 건드리지 않는다", () => {
+    const id = openSaveBurst(base);
+    dropSaveBurst(id + 1);
+    expect(burstSnapshot()).not.toBeNull();
+    dropSaveBurst(id);
+    expect(burstSnapshot()).toBeNull();
+  });
+
+  it("답이 오기 전에 닫았으면 닫힌 채로 채운다", () => {
+    const id = openSaveBurst(base);
+    closeSaveBurst(id);
+    landSaveBurst(base, extra, "2026-12-16|1|k");
+    expect(burstSnapshot()?.closed).toBe(true);
+    expect(burstSnapshot()?.extra).toEqual(extra); // 채워 두되 다시 열지 않는다
+  });
+
+  it("방금 연 팡이 없으면(새로고침 · 바로 들어옴) 나 화면이 연다 — 같은 저장은 한 번만", () => {
+    landSaveBurst(base, extra, "2026-12-16|9|k");
+    const first = burstSnapshot();
+    expect(first?.extra).toEqual(extra);
+    closeSaveBurst(first!.id);
+    resetBurstForTest(); // 페이지를 새로 읽은 것과 같다(모듈 상태가 비고 sessionStorage는 남는다)
+    landSaveBurst(base, extra, "2026-12-16|9|k");
+    expect(burstSnapshot()).toBeNull();
+  });
+
+  it("다른 날짜의 답은 지금 팡을 채우지 않고 새로 연다", () => {
+    const id = openSaveBurst(base);
+    landSaveBurst({ ...base, date: "2026-12-15", when: "어제" }, extra, "2026-12-15|1|k");
+    expect(burstSnapshot()?.id).not.toBe(id);
+    expect(burstSnapshot()?.base.date).toBe("2026-12-15");
+  });
+
+  it("그날을 부르는 말", () => {
+    expect(relativeDayWord("2026-12-16", "2026-12-16")).toBe("오늘");
+    expect(relativeDayWord("2026-12-15", "2026-12-16")).toBe("어제");
+    expect(relativeDayWord("2026-12-01", "2026-12-16")).toBe("12월 1일");
+    expect(relativeDayWord("2025-12-31", "2026-01-01")).toBe("어제");
+  });
+});

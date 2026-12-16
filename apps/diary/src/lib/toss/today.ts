@@ -16,6 +16,7 @@ import { dayGanji } from "../ganji";
 import { streakOf } from "../stats/extra";
 import { addDays, formatKoreanDate, hourKST, todayKST } from "../time";
 import { nightCarryDate } from "../writeNav";
+import { yearFlowOf } from "../saju/yearFlow";
 import type { FortuneState, TodayResponse } from "./contract";
 import { entryViewOf, profileViewOf } from "./views";
 
@@ -84,5 +85,7 @@ export async function buildToday(admin: SupabaseClient, userId: string): Promise
       metCards: new Set(entries.map((e) => e.day_ganji_index)).size,
       streak: streakOf(entries, today).current,
     },
+    // 명세 68: 올해 흐름은 오늘 화면으로 (웹 app/page.tsx와 같은 함수 · 같은 인자)
+    yearFlow: profile ? yearFlowOf(profile.pillars, today) : null,
   };
 }

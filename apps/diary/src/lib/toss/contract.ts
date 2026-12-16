@@ -132,6 +132,9 @@ export interface TodayResponse {
   gap: GapNotice;
   /** 오늘 기록 카드 아래 소식: 오늘 일진 카드를 몇 번째 만났는지, 모은 카드 수, 연속 기록 */
   news: { sameGanjiTimes: number; metCards: number; streak: number };
+  /** 명세 67 2판 → 68: "올해 흐름"(12월은 다음 해). 이름 + 좋은 것/조심할 것 영역 + 절기 달 12개(좋음 · 보통 · 조심) — 점수 숫자 없음.
+   *  2026-12-16 나 탭에서 오늘로 옮겼다. 생년월일이 없거나 원국 계산이 실패하면 null */
+  yearFlow: YearFlow | null;
 }
 /** GET /api/toss/fortune-status?date=YYYY-MM-DD&fingerprint=… → { status: "ready" | "pending" } */
 export interface FortuneStatusResponse {
@@ -254,8 +257,6 @@ export interface MeView {
   streak: Streak;
   /** 만세력 한 판(명식 · 다섯 힘 · 용신 · 신살 · 대운) */
   chart: SajuChart;
-  /** 명세 67 2판: "올해 흐름" 낱장(12월은 다음 해). 이름 + 좋은 것/조심할 것 영역 + 절기 달 12개(좋음 · 보통 · 조심) — 점수 숫자 없음. 원국 계산이 실패하면 null */
-  yearFlow: YearFlow | null;
   /** 오늘 다음 날부터 30일(다음 달 말일까지)의 좋을 날 · 조심할 날 셋씩, 달력 도장 */
   forecast: { best: MeForecastCard[]; worst: MeForecastCard[]; marks: Record<string, "best" | "worst"> };
   /** 달력: 보여 줄 달과 그 달의 날들(앞날 빼고) */

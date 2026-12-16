@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Gowun_Batang, Song_Myung } from "next/font/google";
 import { AnonBoot } from "@/components/AnonBoot";
 import { BottomNav } from "@/components/BottomNav";
+import { BurstHost } from "@/components/BurstHost";
 import { TouchFx } from "@/components/TouchFx";
 import { PwaRegister } from "@/components/PwaRegister";
 import { Analytics } from "@/components/Analytics";
@@ -53,6 +54,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="antialiased">
         <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pt-6 pb-28">{children}</div>
         <BottomNav />
+        {/* 명세 68: 저장 팡은 여기서 그린다 — 쓰기에서 저장을 누르는 순간 떠서 나 탭으로 넘어가도 이어진다 (lib/burst.ts) */}
+        <BurstHost />
         <PwaRegister />
         {/* 첫 방문에 익명 세션 하나 (docs/ANON_START.md) */}
         <AnonBoot />

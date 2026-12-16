@@ -60,3 +60,11 @@ export function formatKoreanDate(ymd: string): string {
   const weekday = WEEKDAYS[new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay()];
   return `${p.month}월 ${p.day}일 ${weekday}요일`;
 }
+
+/** 저장 팡이 그날을 부르는 말: "오늘" · "어제" · "10월 13일" (웹 나 화면 · 토스 me-view · 쓰기 폼이 같이 쓴다) */
+export function relativeDayWord(ymd: string, today: string): string {
+  if (ymd === today) return "오늘";
+  if (ymd === addDays(today, -1)) return "어제";
+  const p = parseYmd(ymd);
+  return p ? `${p.month}월 ${p.day}일` : ymd;
+}

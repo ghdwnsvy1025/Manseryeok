@@ -6,6 +6,7 @@ import { DeleteEntryButton } from "@/components/DeleteEntryButton";
 import { MAX_NOTE, MAX_TOMORROW_NOTE, MOODS, MOOD_PICK, STATE_AXES, canonicalMood, isPickMood, moodTone, stateCount, type Areas, type StateKey, type StateLevel, type States } from "@/lib/entry";
 import { track } from "@/lib/analytics";
 import { lengthBucket } from "@/lib/analytics/core";
+import { dropSaveBurst, openSaveBurst } from "@/lib/burst";
 
 /** 어느 날의 기록인지 — 이용 통계용 (날짜 자체는 보내지 않는다) */
 export type WriteWhen = "today" | "last_night" | "past";
@@ -17,10 +18,15 @@ interface Props {
   notePlaceholder?: string;
   initial: { happiness: number; areas: Areas | null; states?: States | null; moods: string[]; note: string; tomorrowNote: string } | null;
   /**
-   * 저장 버튼을 누르는 순간 미리 받아 둘 그림(팡 조각·카드·틀). 쓰기 화면이 열릴 때 preload하면 기록을 안 쓰고 나가는
-   * 사람도 전부 받았다(전체검토 C-P1) — 저장을 누른 뒤 서버 왕복 동안 받으면 팡이 뜰 때쯤 이미 와 있다
+   * 미리 받아 둘 그림(팡 조각·카드·틀). 쓰기 화면이 열릴 때 preload하면 기록을 안 쓰고 나가는 사람도 전부 받았다(전체검토 C-P1).
+   * 명세 68: 팡이 저장을 누르는 순간 뜨므로, 행복도를 처음 고르는 순간 받기 시작한다(저장하려는 사람만)
    */
   warmAssets?: readonly string[];
+  /**
+   * 명세 68 (2026-12-16): 저장을 누르는 순간 띄울 팡의 재료 — 그날 일진 카드 · 그날을 부르는 말.
+   * 있으면 저장 왕복을 기다리지 않고 바로 팡(lib/burst.ts openSaveBurst)을 띄우고, 저장이 실패하면 거둔다
+   */
+  burst?: { ganjiKo: string; ganjiHanja: string; cardSrc: string; when: string };
 }
 
 /** 지난 기록의 기분을 지금 고르기의 이름으로 (행복함 → 기쁨). 묶이지 않는 이름(바쁨·생각 많음·아픔)은 그대로 두고 hidden으로 지킨다 */
@@ -51,7 +57,7 @@ function hint(n: number): string {
  * - 한 줄 메모, 그리고 "내일의 나에게" 쪽지(100자, 다음 날 오늘 화면 위에 펼쳐진다) — "오늘의 포인트" 자리를 대신한다.
  * 폼 필드: happiness=1~10, state_<key>=1~3, state_tags(여러 개), moods, note, tomorrow_note.
  */
-export function EntryForm({ date, when = "today", notePlaceholder, initial, warmAssets = [] }: Props) {
+export function EntryForm({ date, when = "today", notePlaceholder, initial, warmAssets = [], burst }: Props) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveEntryAction, { error: null });
   const [happiness, setHappiness] = useState<number | null>(initial?.happiness ?? null);
   const [states, setStates] = useState<States>(initial?.states ?? {});
@@ -73,9 +79,28 @@ export function EntryForm({ date, when = "today", notePlaceholder, initial, warm
     opened.current = true;
     track("diary_write_open", { when, edit: Boolean(initial) });
   }, [when, initial]);
+  // 명세 68: 저장을 누르는 순간 띄운 팡의 번호 (실패하면 거둔다)
+  const burstId = useRef<number | null>(null);
   useEffect(() => {
     if (state.error) track("diary_save_error", { when });
+    // 명세 68: 저장을 누르는 순간 띄운 팡을 거둔다 — 아래 오류 글이 보이게
+    if (state.error && burstId.current !== null) {
+      dropSaveBurst(burstId.current);
+      burstId.current = null;
+    }
   }, [state, when]);
+
+  // 명세 68: 팡 그림은 행복도를 처음 고르는 순간 받기 시작한다 — 팡이 저장을 누르는 즉시 뜨므로 그때는 늦다
+  const warmed = useRef(false);
+  useEffect(() => {
+    if (happiness === null || warmed.current) return;
+    warmed.current = true;
+    for (const src of warmAssets) {
+      const img = new Image();
+      img.decoding = "async";
+      img.src = src;
+    }
+  }, [happiness, warmAssets]);
 
   // 하이드레이션 전에 누른 값을 잃지 않는다 (2026-10-08 진단: 폰에서 JS가 붙기 전 첫 탭은 native 입력만 바뀌고
   // React 상태는 비어 "첫 클릭이 안 먹은" 것처럼 보였다). 그림은 CSS `input:checked +`가 바로 그리고, 여기서 DOM 값을 상태로 끌어온다.
@@ -163,12 +188,8 @@ export function EntryForm({ date, when = "today", notePlaceholder, initial, warm
       length_bucket: lengthBucket(note.trim().length),
       tomorrow_note: tomorrowNote.trim().length > 0,
     });
-    // 팡 그림은 지금부터 받는다 — 서버 저장 왕복(수백 ms)이 끝나면 대개 도착해 있다
-    for (const src of warmAssets) {
-      const img = new Image();
-      img.decoding = "async";
-      img.src = src;
-    }
+    // 명세 68: 저장 왕복을 기다리지 않고 팡을 바로 — 그날 운세 · 남은 날 · 지난 도장은 나 화면이 서버 답으로 채운다(BurstLanding)
+    if (burst) burstId.current = openSaveBurst({ date, happiness, ...burst });
     startTransition(() => action(data));
   }
 

@@ -35,6 +35,16 @@ interface Props {
   morning?: string | null;
   /** 명세 65: 기록 7일까지 남은 날(7 − 기록 수). 1 이상이면 "N일 더 쓰면…", 0이면 "이제…", 음수 · 없음이면 줄째 없음 */
   unlockLeft?: number;
+  /**
+   * 명세 68 (2026-12-16): 저장을 누르는 순간 뜬 팡이 서버 답(그날 운세 · 남은 날 · 지난 도장)을 기다리는 중.
+   * 오버레이에 data-waiting — 늦은 줄이 들어올 자리를 디자이너가 잡아 "확인"이 밀리지 않게. 열린 뒤에 생긴 줄 · 점에는 data-late
+   */
+  waiting?: boolean;
+  /**
+   * save 모드: 닫힘(확인 → 0.2초)이 끝나면 부른다. 주면 주소 꼬리 떼기 · 달력으로 내려가기를 하지 않는다 — 부른 쪽(BurstHost → 나 화면 BurstLanding)이 한다.
+   * 안 주면 전처럼 이 조각이 직접 한다
+   */
+  onClose?: () => void;
 }
 
 /** 키트 sprite sheet(1024×1024) 안의 조각 위치 [x, y, w, h] — ui-kit/pop-pieces.json에서 측정 */
@@ -81,8 +91,13 @@ function Bit({ kind, box, size, dx, dy, rot }: { kind: "paper" | "gold"; box: [n
  * v3.6: 자동으로 닫히지 않고 "확인" 금색 버튼으로만 닫힌다(바깥 탭 무시). 설명 한 줄(행복도·간지·약속 지킴). reduced-motion이면 팡·흩날림 없이 카드만.
  * 오늘 화면(/?saved=날짜)에서 한 번만 뜬다. 저장 자체는 서버 액션이 끝낸 뒤라 성공이 보장된다.
  */
-export function SaveBurst({ ganjiKo, ganjiHanja, cardSrc, characterSrc, happiness, signature = "", kept = false, recentHappiness = [], mode = "save", when = "오늘", morning = null, unlockLeft }: Props) {
+export function SaveBurst({ ganjiKo, ganjiHanja, cardSrc, characterSrc, happiness, signature = "", kept = false, recentHappiness = [], mode = "save", when = "오늘", morning = null, unlockLeft, waiting = false, onClose }: Props) {
   const [phase, setPhase] = useState<"hidden" | "open" | "closing">("hidden");
+  // 명세 68: 처음 그릴 때 있던 줄. 그 뒤에 생긴 줄 · 점은 data-late(디자이너가 짧게 나타나게)
+  const [atOpen] = useState(() => ({ morning: Boolean(morning), unlock: unlockLeft !== undefined && unlockLeft >= 0, past: recentHappiness.length > 0 }));
+  const late = (had: boolean) => (had ? undefined : "");
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const reveal = mode === "reveal";
   // reveal(v3.8): 실루엣 → 열림. 실루엣 1.2초(reduced-motion 0.6초) 동안 cardSrc를 미리 받고, 받아진 뒤에 팡(최대 3초, 그 뒤엔 그냥 교체).
   // 컷아웃이 없으면 실루엣 없이 바로 카드
@@ -148,6 +163,10 @@ export function SaveBurst({ ganjiKo, ganjiHanja, cardSrc, characterSrc, happines
     // 닫히면 주소에서 saved·at 꼬리만 뗀다 (톤 v3.6 "닫히면 /"). 2026-10-24: 팡은 나 탭(/me?d=날짜&saved=…)에서 뜨므로 달력 선택(d·m)은 남긴다
     const t = window.setTimeout(() => {
       setPhase("hidden");
+      if (!reveal && onCloseRef.current) {
+        onCloseRef.current();
+        return;
+      }
       try {
         const url = new URL(window.location.href);
         url.searchParams.delete("saved");
@@ -239,7 +258,7 @@ export function SaveBurst({ ganjiKo, ganjiHanja, cardSrc, characterSrc, happines
       {/* 지난 도장들 (v3.3 → v3.5에서 틀 아래 바깥으로): 최근 7개, 최신순. 번호 없음. 12px 인주 점, 간격 6px.
           점의 농도 = 그날 행복도 (--h). 글자와 같은 150ms 뒤에 나타난다 */}
       {!reveal && recentHappiness.length > 0 && (
-        <ul className="burst-past" aria-label="지난 도장들">
+        <ul className="burst-past" aria-label="지난 도장들" data-late={late(atOpen.past)}>
           {recentHappiness.map((h, i) => (
             <li key={i} data-happiness={h} className="burst-past__dot" style={{ "--h": h } as CSSProperties} />
           ))}
@@ -255,6 +274,8 @@ export function SaveBurst({ ganjiKo, ganjiHanja, cardSrc, characterSrc, happines
       aria-modal="true"
       aria-label="저장 완료"
       data-closing={phase === "closing" ? "" : undefined}
+      data-waiting={waiting ? "" : undefined}
+      aria-busy={waiting || undefined}
       className="burst-overlay fixed inset-0 z-50 flex flex-col items-center justify-center bg-paper/85 px-6"
     >
       {cardBlock}
@@ -267,14 +288,14 @@ export function SaveBurst({ ganjiKo, ganjiHanja, cardSrc, characterSrc, happines
         )}
         {/* 명세 65: 그날 운세 한 줄 — 견주거나 판정하지 않고 나란히만 놓는다. 모양은 디자이너(.burst-morning) */}
         {morning && (
-          <span className="burst-morning">
+          <span className="burst-morning" data-late={late(atOpen.morning)}>
             <span className="burst-morning__label">{when} 운세</span>
             <span className="burst-morning__text">{morning}</span>
           </span>
         )}
         {/* 명세 65: 첫 주 안내 — "예상은 맞았을까?"(기록 7일)까지 남은 날 */}
         {unlockLeft !== undefined && unlockLeft >= 0 && (
-          <span className="burst-unlock">{unlockLeft > 0 ? `${unlockLeft}일 더 쓰면 운세와 내 하루를 견줘 볼 수 있어요` : "이제 운세와 내 하루를 견줘 볼 수 있어요"}</span>
+          <span className="burst-unlock" data-late={late(atOpen.unlock)}>{unlockLeft > 0 ? `${unlockLeft}일 더 쓰면 운세와 내 하루를 견줘 볼 수 있어요` : "이제 운세와 내 하루를 견줘 볼 수 있어요"}</span>
         )}
       </p>
       <button type="button" onClick={() => setPhase("closing")} className="burst-ok gold-plate flex h-14 items-center justify-center rounded-xl text-[17px] font-bold text-gold-ink">

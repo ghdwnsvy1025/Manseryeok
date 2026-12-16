@@ -10480,32 +10480,52 @@ main > form > .card-frame > p.text-\[13px\] > a {
   min-width: 0;
 }
 
-/* ══ 명세 67 2판 (2026-12-16, 톤 v3.68): 나 탭 "올해 흐름" 낱장 `.year-flow` — 열두 달 얼굴 달력 (components/YearFlowCard.tsx — 웹판 · 토스판 공용) ══
-   내 사주 줄(.saju-line)과 같은 한지 카드 한 장(card-light + card-paper). 글보다 기호와 그림: 보이는 글은 이름 한 줄과 낱말뿐이다.
-   좋음 / 조심의 색은 오늘 화면 영역 막대(.area-grid)와 같은 짝 — 좋은 쪽 금빛, 조심할 쪽 남색. 다만 이 낱장에는 금색 면을 두지 않으므로
-   면이 아니라 선 + 글자다(운세 인장 v3.43과 같은 말: 금빛 글자색 = gold 45% + gold-ink, 한지 위 5.4:1 · 남색 sky 11.5:1).
-   색 없이도 갈린다: 좋음 = 굵은 실선 + ◎, 조심 = 점선 + △, 보통 = 옅은 실선 · 기호 없음.
-   오르내리는 선 · 막대 · 점수 · 순위 없음. 움직임은 풀이 줄이 바뀔 때 120ms 투명도 하나(year-flow-swap). 새 그림 · 새 토큰 없음 */
+/* ══ 명세 68 (2026-12-16, 톤 v3.69): 오늘 탭 "올해 흐름" 띠 `.year-flow` — 접힌 띠 한 줄 → 열두 달 얼굴 달력 (components/YearFlowCard.tsx — 웹판 · 토스판 공용) ══
+   명세 67 2판(v3.68)을 이어받는다. 운세 카드 바로 아래, 내 사주 줄과 같은 한지 카드 한 장(card-light + card-paper).
+   접힘 = 띠 한 줄(버튼 56px): 그 해 카드 40px | 작은 글 "2027 정미년" + 오른쪽 끝 이번 달 표시 / 올해의 이름 송명 17px | 꺾쇠. 금색 면 없음.
+   펼침 = 띠 아래 괘선 한 줄 뒤에 올해 낱말 두 줄 → 달마다 4 × 3 → 풀이 줄 → 범례. 머리는 띠가 말하므로 되풀이하지 않는다.
+   좋음 / 조심(주인 "더 잘 보였으면"): 선 + 작은 기호뿐이던 것을 **옅은 면 + 16px 기호 + 낱말**로.
+     좋음 = 금빛 24% 면(볏짚 빛 — 금색 면 버튼 gold-wash와 헷갈리지 않는다) + 금빛 글자색 2px 실선 + ◎ "좋음"
+     조심 = 남색 8% 면(좋음 면보다 옅다 — 셋이 이어져도 줄이 어두워지지 않는다) + 남색 1.5px 점선 + △ "조심"
+     보통 = 면 없음 · 녹갈 30% 1px · 기호 · 낱말 없음
+   색 없이도 갈린다(선 꼴 · 기호 · 낱말). 글자 대비(카드 종이 위에 면을 얹은 색 기준): 금빛 글자색(gold 40% + gold-ink) 5.2:1 · 남색 9.9:1 · 칸 이름 muted 5.3:1.
+   오르내리는 선 · 막대 · 점수 · 순위 없음. 움직임: 펼칠 때 안쪽 160ms 투명도 한 번, 풀이 줄 120ms 투명도, 칸 눌림. 새 그림 · 새 토큰 없음 */
 .year-flow {
-  --yf-art: 72px;
-  --yf-gap: 14px;
-  --yf-good: color-mix(in srgb, var(--color-gold) 45%, var(--color-gold-ink));
+  --yf-good: color-mix(in srgb, var(--color-gold) 40%, var(--color-gold-ink));
   --yf-caution: var(--color-sky);
-  --yf-name: 62px;
-  padding: 14px 16px 12px;
+  --yf-good-face: color-mix(in srgb, var(--color-gold) 24%, transparent);
+  --yf-caution-face: color-mix(in srgb, var(--color-sky) 8%, transparent);
+  --yf-name: 58px;
+  padding: 0;
   color: var(--color-ink);
   word-break: keep-all;
 }
-.year-flow__head {
+
+/* 띠: 카드 전체 폭의 버튼. 높이 56px(이름이 두 줄이 되는 좁은 화면에서는 자란다) */
+.year-flow__band {
   display: flex;
+  width: 100%;
+  min-height: 56px;
   align-items: center;
-  gap: var(--yf-gap);
+  gap: 10px;
+  padding: 8px 14px 8px 12px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-/* 그 해 60갑자 카드: 나 탭의 얼굴 그림과 같은 테(녹갈 40% 1px). 카드는 네모라 동그라미 대신 낱장과 같은 모서리 2px */
+.year-flow__band:active {
+  background-color: color-mix(in srgb, var(--color-paper-3) 45%, transparent);
+}
+/* 그 해 60갑자 카드: 나 탭의 얼굴 그림과 같은 테(녹갈 40% 1px), 모서리 2px */
 .year-flow__card {
   flex: none;
-  width: var(--yf-art);
-  height: var(--yf-art);
+  width: 40px;
+  height: 40px;
   border-radius: 2px;
   object-fit: cover;
   background: var(--color-paper) url("/ui/paper-bg.webp") center / 256px 256px;
@@ -10514,63 +10534,96 @@ main > form > .card-frame > p.text-\[13px\] > a {
 .year-flow__titles {
   display: flex;
   min-width: 0;
+  flex: 1;
   flex-direction: column;
-  gap: 6px;
+  gap: 1px;
 }
 .year-flow__eyebrow {
   display: flex;
-  flex-wrap: wrap;
-  gap: 2px 8px;
-  margin: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   font-size: 13px;
-  line-height: 1.4;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
   color: var(--color-muted);
-}
-.year-flow__eyebrow > span {
   white-space: nowrap;
 }
-.year-flow__name {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-size: 22px;
+/* 이번 달 표시: 작은 글 줄의 오른쪽 끝. 기호 + 낱말, 글자색이 좋음 / 조심을 한 번 더 말한다(보통은 muted · 기호 없음) */
+.year-flow__now {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+}
+.year-flow__now[data-level="good"] {
+  color: var(--yf-good);
+}
+.year-flow__now[data-level="caution"] {
+  color: var(--yf-caution);
+}
+.year-flow__now[data-level="normal"] {
   font-weight: 400;
-  line-height: 1.3;
+}
+.year-flow__name {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  line-height: 22px;
   color: var(--color-ink);
-  text-wrap: balance;
+}
+/* 꺾쇠: 나 탭 서랍 · 운세 카드 접힘 줄과 같은 12px. 닫힘 ⌄ → 열림 ⌃ */
+.year-flow__chev {
+  flex: none;
+  color: var(--color-muted);
+  transition: transform 160ms ease-out;
+}
+.year-flow__band[aria-expanded="true"] .year-flow__chev {
+  transform: rotate(180deg);
 }
 
-/* 기호 ◎ △: 글꼴 글자가 아니라 직접 그린 12px 그림. 색은 놓인 자리의 글자색 */
+/* 펼친 안: 띠 아래 녹갈 45% 0.5px 괘선 한 줄 */
+.year-flow__panel {
+  margin: 0 16px;
+  padding: 14px 0 12px;
+  border-top: 0.5px solid color-mix(in srgb, var(--color-frame) 45%, transparent);
+  animation: year-flow-swap 160ms ease-out;
+}
+.year-flow__panel[hidden] {
+  display: none;
+}
+
+/* 기호 ◎ △: 글꼴 글자가 아니라 직접 그린 그림(기본 16px). 색은 놓인 자리의 글자색 */
 .year-flow__sign {
   flex: none;
   display: block;
 }
 
-/* 낱말 줄: 줄 이름 칸(62px) | 영역 낱말. 줄 이름의 글자색이 낱말 색을 한 번 더 말한다(운세 인장 두 줄 v3.45와 같은 말).
-   낱말 = 28px · 14px · 모서리 2px, 1px 선 + 같은 색 글자 + 앞에 기호. 좋은 것 = 실선, 조심할 것 = 점선. 면 없음(누르는 것이 아니다) */
+/* 낱말 줄: 줄 이름 칸(58px) | 영역 낱말. 줄 이름의 글자색이 낱말 색을 한 번 더 말한다(운세 인장 두 줄 v3.45와 같은 말).
+   낱말 = 30px · 15px 굵게 · 모서리 2px, 옅은 면 + 1px 선 + 14px 기호(넷이 360px에서 한 줄). 좋은 것 = 실선, 조심할 것 = 점선(누르는 것이 아니다) */
 .year-flow__rows {
   display: grid;
   gap: 6px;
   margin: 0;
 }
-.year-flow__rows--year {
-  margin-top: 14px;
-}
 .year-flow__row {
   display: grid;
   grid-template-columns: var(--yf-name) minmax(0, 1fr);
-  column-gap: 8px;
+  column-gap: 6px;
   align-items: start;
 }
 .year-flow__row[data-kind="good"] {
+  --yf-face: var(--yf-good-face);
   color: var(--yf-good);
 }
 .year-flow__row[data-kind="caution"] {
+  --yf-face: var(--yf-caution-face);
   color: var(--yf-caution);
 }
 .year-flow__row-name {
   margin: 0;
   font-size: 13px;
-  line-height: 26px;
+  font-weight: 700;
+  line-height: 30px;
   white-space: nowrap;
 }
 .year-flow__chips {
@@ -10582,12 +10635,13 @@ main > form > .card-frame > p.text-\[13px\] > a {
 .year-flow__chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 26px;
-  padding: 0 8px 0 6px;
-  border: 1px solid color-mix(in srgb, currentColor 60%, transparent);
+  gap: 4px;
+  height: 30px;
+  padding: 0 7px 0 5px;
+  border: 1px solid color-mix(in srgb, currentColor 70%, transparent);
   border-radius: 2px;
-  font-size: 14px;
+  background-color: var(--yf-face);
+  font-size: 15px;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
@@ -10596,19 +10650,24 @@ main > form > .card-frame > p.text-\[13px\] > a {
   border-style: dashed;
 }
 .year-flow__chip .year-flow__sign {
-  width: 11px;
-  height: 11px;
+  width: 14px;
+  height: 14px;
 }
 
-/* 달마다: 녹갈 45% 0.5px 괘선 아래 작은 제목 → 4열 × 3행. 칸 = 얼굴 44px + 칸 이름 13px, 칸 전체가 버튼(360px에서 67 × 74px).
+/* 달마다: 괘선 아래 작은 제목 → 4열 × 3행. 칸 = 얼굴 44px + 칸 이름 13px + 기호 · 낱말 줄 18px, 칸 전체가 버튼.
    테두리 굵기는 칸마다 달라도 칸 크기는 같다(--yf-bw만큼 안쪽 여백을 뺀다) */
 .year-flow__months {
   margin-top: 14px;
   padding-top: 12px;
   border-top: 0.5px solid color-mix(in srgb, var(--color-frame) 45%, transparent);
 }
+.year-flow__panel > .year-flow__months:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
 .year-flow__months-title {
-  margin: 0 0 6px;
+  margin: 0 0 8px;
   font-size: 13px;
   font-weight: 700;
   line-height: 1.4;
@@ -10617,7 +10676,7 @@ main > form > .card-frame > p.text-\[13px\] > a {
 .year-flow__grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  gap: 8px 6px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -10629,8 +10688,7 @@ main > form > .card-frame > p.text-\[13px\] > a {
   width: 100%;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
-  padding: calc(6px - var(--yf-bw)) calc(3px - var(--yf-bw)) calc(5px - var(--yf-bw));
+  padding: calc(6px - var(--yf-bw)) calc(3px - var(--yf-bw)) calc(6px - var(--yf-bw));
   border: var(--yf-bw) solid color-mix(in srgb, var(--color-frame) 30%, transparent);
   border-radius: 2px;
   background: transparent;
@@ -10646,18 +10704,22 @@ main > form > .card-frame > p.text-\[13px\] > a {
 .year-flow__cell[data-level="good"] {
   --yf-bw: 2px;
   border-color: var(--yf-good);
+  background-color: var(--yf-good-face);
 }
 .year-flow__cell[data-level="caution"] {
   --yf-bw: 1.5px;
   border-style: dashed;
   border-color: var(--yf-caution);
+  background-color: var(--yf-caution-face);
 }
 .year-flow__cell:active {
   transform: scale(0.97);
 }
-/* 골라진 칸: 바탕을 한 단계 진하게(눌린 칸 색) + 칸 이름 굵게. 아래 풀이 줄과 같은 면이라 둘이 한 물건으로 읽힌다 */
+/* 골라진 칸: 칸 바깥에 종이 2px를 띄우고 먹 1.5px 테(면은 좋음 / 조심이 쓰므로 고름은 바깥 선으로) + 칸 이름 먹 굵게 */
 .year-flow__cell[aria-pressed="true"] {
-  background-color: color-mix(in srgb, var(--color-paper-3) 70%, transparent);
+  box-shadow:
+    0 0 0 1.5px var(--color-paper-2),
+    0 0 0 3px var(--color-ink);
 }
 .year-flow__face {
   width: 44px;
@@ -10675,36 +10737,43 @@ main > form > .card-frame > p.text-\[13px\] > a {
   font-weight: 700;
   color: var(--color-ink);
 }
-/* 이번 달: 칸 이름 아래 짧은 먹 밑줄 한 줄(풀이 줄에는 "이번 달"이라고 글로도 쓴다) */
+/* 이번 달: 칸 이름 아래 짧은 먹 밑줄 한 줄(띠와 풀이 줄에는 "이번 달"이라고 글로도 쓴다) */
 .year-flow__cell[data-now] .year-flow__cell-name::after {
   content: "";
   position: absolute;
   left: 50%;
-  bottom: -2px;
+  bottom: -1px;
   width: 16px;
   height: 2px;
   margin-left: -8px;
   border-radius: 1px;
   background: var(--color-ink);
 }
-/* 모서리 기호: 칸 오른쪽 위 안쪽 */
-.year-flow__mark {
-  position: absolute;
-  top: calc(4px - var(--yf-bw));
-  right: calc(4px - var(--yf-bw));
+/* 기호 + 낱말 줄: "◎ 좋음" · "△ 조심" 13px 굵게. 보통 칸은 같은 높이의 빈 줄 */
+.year-flow__cell-level {
+  display: flex;
+  height: 18px;
+  margin-top: 2px;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
 }
-.year-flow__cell[data-level="good"] .year-flow__mark {
+.year-flow__cell[data-level="good"] .year-flow__cell-level {
   color: var(--yf-good);
 }
-.year-flow__cell[data-level="caution"] .year-flow__mark {
+.year-flow__cell[data-level="caution"] .year-flow__cell-level {
   color: var(--yf-caution);
 }
 
-/* 풀이 줄: 달력 아래 전체 폭(오늘 화면 영역 막대의 이유 줄처럼). 골라진 칸과 같은 면, 테두리 없음.
-   절기 달 이름 송명 17px + 오른쪽 끝 세 칸 말(좋음 · 보통 · 조심) → 기간 · 간지 13px muted → 낱말 줄 */
+/* 풀이 줄: 달력 아래 전체 폭. 눌린 칸 면(paper-3 70%), 테두리 없음.
+   절기 달 이름 송명 17px + 오른쪽 끝 세 칸 말(기호 16px + 좋음 · 보통 · 조심 14px 굵게) → 기간 · 간지 13px muted → 낱말 줄 */
 .year-flow__detail {
-  margin-top: 6px;
-  padding: 10px 12px;
+  margin-top: 10px;
+  padding: 10px;
   border-radius: 2px;
   background-color: color-mix(in srgb, var(--color-paper-3) 70%, transparent);
 }
@@ -10740,7 +10809,7 @@ main > form > .card-frame > p.text-\[13px\] > a {
   gap: 4px;
   margin-left: auto;
   align-self: center;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.3;
   color: var(--color-muted);
@@ -10761,18 +10830,29 @@ main > form > .card-frame > p.text-\[13px\] > a {
   font-variant-numeric: tabular-nums;
   color: var(--color-muted);
 }
+/* 풀이 줄 안의 낱말: 올해 줄과 같은 짝(면 + 선 + 기호)이되 한 단계 작게 26px · 14px — 조심할 것 넷도 360px에서 두 줄 안.
+   면은 눌린 칸 위라 종이색을 먼저 깔고 그 위에 옅은 면을 얹는다(좋음 / 조심 면이 칸과 같은 빛) */
 .year-flow__detail .year-flow__rows {
-  gap: 0;
-  margin-top: 6px;
+  gap: 4px;
+  margin-top: 8px;
 }
-/* 풀이 줄 안의 낱말은 테 없이 기호 + 낱말만(면 위에 상자를 또 두지 않는다 — 올해 줄보다 한 단계 가볍다). 조심할 것 넷도 360px에서 한 줄 */
+.year-flow__detail .year-flow__row-name {
+  line-height: 26px;
+}
 .year-flow__detail .year-flow__chips {
-  gap: 0 12px;
+  gap: 4px;
 }
 .year-flow__detail .year-flow__chip {
-  gap: 4px;
-  padding: 0;
-  border: 0;
+  height: 26px;
+  gap: 3px;
+  padding: 0 6px 0 4px;
+  background-image: linear-gradient(var(--yf-face), var(--yf-face));
+  background-color: var(--color-paper-2);
+  font-size: 14px;
+}
+.year-flow__detail .year-flow__chip .year-flow__sign {
+  width: 13px;
+  height: 13px;
 }
 .year-flow__detail-empty {
   margin: 6px 0 0;
@@ -10781,13 +10861,13 @@ main > form > .card-frame > p.text-\[13px\] > a {
   color: var(--color-muted);
 }
 
-/* 범례 + 각주: 13px 한 줄(좁으면 줄바꿈). 가운뎃점 대신 간격(v3.13) */
+/* 범례 + 각주: 13px 한 줄(좁으면 줄바꿈). 가운뎃점 대신 간격(v3.13). 범례 견본 = 칸과 같은 면 + 선의 작은 네모 안 기호 */
 .year-flow__note {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 12px;
-  margin: 10px 0 0;
+  gap: 4px 12px;
+  margin: 12px 0 0;
   font-size: 13px;
   line-height: 1.5;
   color: var(--color-muted);
@@ -10795,22 +10875,110 @@ main > form > .card-frame > p.text-\[13px\] > a {
 .year-flow__legend {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+  font-weight: 700;
+}
+.year-flow__legend .year-flow__sign {
+  box-sizing: content-box;
+  padding: 2px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
 }
 .year-flow__legend[data-kind="good"] {
   color: var(--yf-good);
 }
+.year-flow__legend[data-kind="good"] .year-flow__sign {
+  background-color: var(--yf-good-face);
+}
 .year-flow__legend[data-kind="caution"] {
   color: var(--yf-caution);
 }
+.year-flow__legend[data-kind="caution"] .year-flow__sign {
+  border-style: dashed;
+  background-color: var(--yf-caution-face);
+}
 @media (prefers-reduced-motion: reduce) {
+  .year-flow__panel,
   .year-flow__detail-in {
     animation: none;
   }
-  .year-flow__cell {
+  .year-flow__cell,
+  .year-flow__chev {
     transition: none;
   }
   .year-flow__cell:active {
     transform: none;
+  }
+}
+
+/* ── 명세 68: 저장 팡 — 기다리는 자리와 늦은 줄 (추가만. 팡의 기존 모양은 그대로) ──
+   팡은 "저장하기"를 누르는 순간 뜨고, 그날 운세 줄(.burst-morning) · 첫 주 안내(.burst-unlock) · 지난 도장 점(.burst-past)은 서버 답 뒤에 생긴다.
+   기능 쪽이 기다리는 동안 오버레이에 data-waiting, 늦게 생긴 줄 · 점에 data-late를 붙인다.
+   1. 기다리는 자리: 글 묶음 끝에 빈 자리(::after)를 잡아 "확인"이 밀리지 않게 — 운세 줄 86px(괘선 + 머리 + 제목 한 줄 반 — 한 줄인 날과 두 줄인 날의 가운데)
+      + 안내 줄의 반 14px(안내 줄 28px은 첫 주에만 온다 — 오는 날과 안 오는 날의 가운데). 지난 도장 점의 자리는 카드 아래 22px.
+      무엇이 오든 "확인"은 13.5px 안에서만 움직인다(묶음이 화면 가운데 정렬이라 높이 차의 반만 움직인다. 자리를 안 잡으면 최대 63px).
+   2. 늦은 줄 · 점: 200ms 투명도 + 위로 4px(글과 같은 saved-in, 늦춤 없음). 줄이 온 만큼의 자리는 그 순간 바로 비워 준다(자리 = 줄).
+   3. 오지 않은 줄(운세 안 본 날 · 기록 7일 넘음 · 첫 기록)의 자리는 200ms에 걸쳐 줄어든다.
+   reduced-motion이면 셋 다 바로 */
+.burst-text {
+  --burst-hold-m: 86px;
+  --burst-hold-u: 14px;
+}
+.burst-text:has(.burst-morning) {
+  --burst-hold-m: 0px;
+}
+.burst-text:has(.burst-unlock) {
+  --burst-hold-u: 0px;
+}
+.burst-overlay .burst-text::after {
+  content: "";
+  display: block;
+  height: 0;
+  transition: height 200ms ease-out; /* 아무 줄도 오지 않은 날: 잡아 둔 자리 전부가 줄어든다 */
+}
+.burst-overlay[data-waiting] .burst-text::after {
+  height: calc(var(--burst-hold-m) + var(--burst-hold-u));
+  transition: none;
+}
+/* 줄이 하나라도 온 날: 온 줄의 자리는 바로 비우고, 오지 않은 줄의 자리만 줄어든다 */
+.burst-overlay:not([data-waiting]) .burst-text:has([data-late])::after {
+  transition: none;
+  animation: burst-hold-out 200ms ease-out both;
+}
+@keyframes burst-hold-out {
+  from {
+    height: calc(var(--burst-hold-m) + var(--burst-hold-u));
+  }
+  to {
+    height: 0;
+  }
+}
+.burst-overlay .burst-card {
+  transition: margin-bottom 200ms ease-out;
+}
+.burst-overlay[data-waiting] .burst-card:not(:has(~ .burst-past)) {
+  margin-bottom: 22px;
+}
+.burst-overlay .burst-card:has(~ .burst-past) {
+  transition: none;
+}
+.burst-morning[data-late],
+.burst-unlock[data-late],
+.burst-past[data-late],
+.burst-past__dot[data-late] {
+  animation: saved-in 200ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .burst-overlay .burst-text::after,
+  .burst-overlay:not([data-waiting]) .burst-text:has([data-late])::after,
+  .burst-morning[data-late],
+  .burst-unlock[data-late],
+  .burst-past[data-late],
+  .burst-past__dot[data-late] {
+    animation: none;
+  }
+  .burst-overlay .burst-card,
+  .burst-overlay .burst-text::after {
+    transition: none;
   }
 }
