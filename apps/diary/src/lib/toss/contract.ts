@@ -18,6 +18,7 @@ import type { Areas } from "@/lib/entry";
 import type { CalendarMonth } from "@/lib/calendar";
 import type { SajuChart } from "@/lib/saju/chart";
 import type { YearFlow } from "@/lib/saju/yearFlow";
+import type { RowProgress } from "@/lib/stats/ganji";
 import type { FortuneAccuracy, MoodCount, SeriesPoint, Streak, Unlock } from "@/lib/stats/extra";
 import type { Bucket, GanjiCell, Highlights } from "@/lib/stats/ganji";
 import type { ForecastVersus, HappyWhen } from "@/lib/stats/insight";
@@ -248,6 +249,8 @@ export interface MeSaved {
   morning: string | null;
   /** 명세 65: 기록 7일까지 남은 날(INSIGHT_UNLOCK_DAYS − 기록 수). 0이면 오늘 열림, 음수면 이미 열림 */
   unlockLeft: number;
+  /** 명세 69: 저장한 날이 든 도장판 줄(열흘)의 진척. 이 칸이 없는 옛 서버면 팡에 줄 진척이 없다 */
+  row?: RowProgress;
 }
 export interface MeView {
   /** 물음 인장 둘(기록 7일부터): 열렸는지, 남은 날 수, 문턱 */

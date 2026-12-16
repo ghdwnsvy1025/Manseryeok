@@ -33,7 +33,7 @@ import { MonthCalendar, type DayInfo } from "@/components/MonthCalendar";
 import { buildMonth, resolveMonth } from "@/lib/calendar";
 import { addDays, formatKoreanDate, parseYmd, relativeDayWord } from "@/lib/time";
 import { dayGanji } from "@/lib/ganji";
-import { byBranch, byElement, byStem, ganjiGrid, highlights } from "@/lib/stats/ganji";
+import { byBranch, byElement, byStem, ganjiGrid, highlights, rowProgressOf } from "@/lib/stats/ganji";
 import { todayKST } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -171,7 +171,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
       {burstEntry && savedDate && (
         <BurstLanding
           base={{ date: savedDate, ganjiKo: burstGanji.ko, ganjiHanja: burstGanji.hanja, cardSrc: burstCharacter.cardSrc, happiness: burstEntry.happiness, when: burstWhen }}
-          extra={{ morning: savedMorning, unlockLeft: INSIGHT_UNLOCK_DAYS - all.length, recentHappiness }}
+          extra={{ morning: savedMorning, unlockLeft: INSIGHT_UNLOCK_DAYS - all.length, recentHappiness, row: rowProgressOf(cells, burstEntry.day_ganji_index, savedDate) }}
           signature={`${savedDate}|${at ?? ""}|${burstEntry.happiness}|${burstEntry.moods.join(",")}|${burstEntry.note ?? ""}|${burstEntry.promise ?? ""}`}
         />
       )}

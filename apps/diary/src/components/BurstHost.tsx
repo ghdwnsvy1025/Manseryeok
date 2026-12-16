@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { burstSnapshot, closeSaveBurst, landSaveBurst, subscribeBurst, type BurstBase, type BurstExtra, type BurstState } from "@/lib/burst";
+import { track } from "@/lib/analytics";
 import { SaveBurst } from "./SaveBurst";
 
 /**
@@ -10,6 +11,14 @@ import { SaveBurst } from "./SaveBurst";
  */
 export function BurstHost() {
   const s = useSyncExternalStore(subscribeBurst, burstSnapshot, () => null);
+  // 명세 69: 줄이 다 찬 저장 — 이용 기록 한 번(축하 자체는 가게가 그 줄 · 그날에 한 번만 켠다)
+  const trackedRow = useRef<number | null>(null);
+  const row = s?.extra?.row ?? null;
+  useEffect(() => {
+    if (!s || !s.celebrateRow || !row || trackedRow.current === s.id) return;
+    trackedRow.current = s.id;
+    track("album_row_done", { row: row.row + 1, rows_done: row.rowsDone });
+  }, [s, row]);
   if (!s || s.closed) return null;
   return (
     <SaveBurst
@@ -22,6 +31,8 @@ export function BurstHost() {
       morning={s.extra?.morning ?? null}
       unlockLeft={s.extra?.unlockLeft}
       recentHappiness={s.extra?.recentHappiness ?? []}
+      row={row}
+      celebrateRow={s.celebrateRow}
       waiting={!s.extra}
       signature={`host:${s.at}:${s.id}`}
       onClose={() => closeSaveBurst(s.id)}

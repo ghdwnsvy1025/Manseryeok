@@ -1,6 +1,6 @@
 import { GanjiCellButton } from "@/components/GanjiSheet";
 import { STEMS, STEM_META, type StemHanja } from "@saju/engine";
-import type { GanjiCell } from "@/lib/stats/ganji";
+import { fullRows, type GanjiCell } from "@/lib/stats/ganji";
 import { characterOfGanji } from "@/lib/character";
 
 interface Props {
@@ -24,6 +24,8 @@ interface Props {
  */
 export function GanjiGrid({ cells, selected, todayIndex, basePath, pickedEntries = [] }: Props) {
   void selected; void basePath; void pickedEntries; // 명세 51: 칸을 누르면 간지 낱장 — 서버가 고른 칸 · 그 날 목록은 더 쓰지 않는다(부르는 쪽 호환으로 받기만 한다)
+  // 명세 69: 다 찬 줄(이어진 열흘). 줄 수는 격자에서 그대로 온다(6)
+  const rows = fullRows(cells);
   return (
     // 좌우 여백을 화면 가장자리까지 줄여 칸이 36px 이상 (375px 기준 36.6px). 칸 사이 1px
     <div className="-mx-5">
@@ -33,6 +35,8 @@ export function GanjiGrid({ cells, selected, todayIndex, basePath, pickedEntries
           <span key={s}>{s}</span>
         ))}
       </div>
+      {/* 명세 69: 다 찬 줄 표시는 칸 위에 얹는 겹(.board-rows) — 칸 크기 · 칸 수는 그대로다 */}
+      <div className="board-rows">
       <ol className="grid grid-cols-10 gap-px" aria-label="60갑자별 내 행복도">
         {cells.map((c) => {
           const isToday = c.index === todayIndex;
@@ -61,9 +65,17 @@ export function GanjiGrid({ cells, selected, todayIndex, basePath, pickedEntries
           );
         })}
       </ol>
+        {rows.map((full, r) =>
+          full ? <span key={r} className="board-row-done" role="img" aria-label={`${r + 1}번째 줄 열 칸을 다 채웠어요`} style={{ "--r": r, "--rows": rows.length } as React.CSSProperties} /> : null,
+        )}
+      </div>
 
       {/* 명세 51: 격자 아래 상세는 없다 — 칸을 누르면 간지 낱장(GanjiSheet)이 뜬다 */}
-      <p className="mx-5 mt-3 text-[15px] text-muted">칸을 누르면 그 간지의 기록이 보여요. 작은 점이 있는 칸이 오늘이에요.</p>
+      {/* 2026-12-16 주인 "한줄은 어떻게 채우는 거야??" → 줄 채우는 법을 한 줄로(명세 69) */}
+      <p className="mx-5 mt-3 text-[15px] text-muted">
+        가로 한 줄은 이어진 열흘이에요. 열흘을 다 쓰면 줄 끝에 인장이 찍혀요. 빠진 날은 달력의 + 칸에서 채울 수 있어요.
+      </p>
+      <p className="mx-5 mt-1 text-[15px] text-muted">칸을 누르면 그 간지의 기록이 보여요. 작은 점이 있는 칸이 오늘이에요.</p>
     </div>
   );
 }

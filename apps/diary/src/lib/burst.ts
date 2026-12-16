@@ -11,6 +11,8 @@
  * React를 가져오지 않는다(서버 화면도 relativeDayWord 같은 것을 쓰려면 이 파일 대신 lib/time.ts를 본다).
  */
 
+import type { RowProgress } from "./stats/ganji";
+
 export interface BurstBase {
   /** 저장한 날 YYYY-MM-DD */
   date: string;
@@ -27,6 +29,8 @@ export interface BurstExtra {
   morning: string | null;
   unlockLeft: number;
   recentHappiness: number[];
+  /** 명세 69: 저장한 날이 든 도장판 줄의 진척(lib/stats/ganji.ts rowProgressOf). 옛 토스 서버면 null */
+  row: RowProgress | null;
 }
 
 export interface BurstState {
@@ -38,6 +42,8 @@ export interface BurstState {
   /** null = 서버 답을 기다리는 중 (SaveBurst waiting) */
   extra: BurstExtra | null;
   closed: boolean;
+  /** 명세 69: 이 저장으로 줄이 다 찼고, 이 기기에서 그 줄 · 그날을 처음 축하한다(같은 날을 고쳐 다시 저장하면 false) */
+  celebrateRow: boolean;
 }
 
 /** 폼이 연 팡과 나 화면의 서버 답을 같은 저장으로 보는 시간. 저장 왕복은 대개 몇 초 */
@@ -79,10 +85,26 @@ function markSeen(key: string): void {
   }
 }
 
+/** 명세 69: 줄이 다 찬 축하는 그 줄 · 그날에 한 번만(이 기기 localStorage). 처음이면 true */
+const rowKey = (row: number, date: string) => `saju-row-done:${row}:${date}`;
+function claimRow(row: number, date: string): boolean {
+  try {
+    if (localStorage.getItem(rowKey(row, date)) !== null) return false;
+    localStorage.setItem(rowKey(row, date), "1");
+    return true;
+  } catch {
+    return true;
+  }
+}
+function celebrates(base: BurstBase, extra: BurstExtra | null): boolean {
+  const row = extra?.row;
+  return Boolean(row?.justFilled) && claimRow(row!.row, base.date);
+}
+
 /** ① 쓰기 폼: 저장을 누르는 순간. 돌려준 번호로 실패 때 거둔다 */
 export function openSaveBurst(base: BurstBase): number {
   const id = ++seq;
-  set({ id, at: Date.now(), base, extra: null, closed: false });
+  set({ id, at: Date.now(), base, extra: null, closed: false, celebrateRow: false });
   return id;
 }
 
@@ -104,12 +126,13 @@ export function landSaveBurst(base: BurstBase, extra: BurstExtra, key: string): 
   const s = state;
   if (s && s.base.date === base.date && Date.now() - s.at < LAND_WINDOW_MS) {
     markSeen(key);
-    if (!s.extra) set({ ...s, extra });
+    // 답이 오기 전에 닫았으면 축하를 쓰지 않는다(그 줄 · 그날의 한 번을 남겨 둔다)
+    if (!s.extra) set({ ...s, extra, celebrateRow: !s.closed && celebrates(s.base, extra) });
     return;
   }
   if (seen(key)) return;
   markSeen(key);
-  set({ id: ++seq, at: Date.now(), base, extra, closed: false });
+  set({ id: ++seq, at: Date.now(), base, extra, closed: false, celebrateRow: celebrates(base, extra) });
 }
 
 /** 시험용: 가게를 비운다 */

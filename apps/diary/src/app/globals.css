@@ -789,25 +789,7 @@ details[open] > .fortune-body {
   width: 64px;
   font-size: 32px;
 }
-/* 지난 도장들 (v3.3 → v3.5): 틀 아래 바깥에 인주 12px 점, 간격 6px. 농도 = 그날 행복도(--h 1~10).
-   글자와 같이 150ms 뒤 나타난다 */
-.burst-past {
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  list-style: none;
-  margin: 10px 0 0;
-  padding: 0;
-  animation: saved-in 300ms ease-out 150ms both;
-}
-.burst-past__dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background-color: var(--color-seal);
-  opacity: calc(0.4 + (var(--h, 5) - 1) / 9 * 0.6);
-}
+/* (지난 도장 점 .burst-past*는 명세 69에서 줄 진척 .burst-row로 바뀌며 마크업과 함께 지웠다 — 맨 아래 "명세 69" 블록) */
 /* 저장 팡 = 오늘 일진 정사각 카드 (v3.10, 명세 11): 카드 이미지 전체 폭(62vw·최대 320px, 1:1). 카드가 제 테두리를 가지니 틀 없음.
    행복도 인주 도장은 오른쪽 아래 모서리 안쪽(10px·10px), 지름 64px, −8° — 꽝 키프레임은 .burst-stamp 그대로. .char-card는 폴백으로 남긴다 */
 .today-card {
@@ -882,7 +864,7 @@ details[open] > .fortune-body {
   .saved-line,
   .burst-card,
   .burst-text,
-  .burst-past,
+  .burst-row,
   .burst-stamp,
   .burst-overlay,
   .burst-overlay[data-closing],
@@ -10956,16 +10938,16 @@ main > form > .card-frame > p.text-\[13px\] > a {
 .burst-overlay .burst-card {
   transition: margin-bottom 200ms ease-out;
 }
-.burst-overlay[data-waiting] .burst-card:not(:has(~ .burst-past)) {
-  margin-bottom: 22px;
+/* 명세 69: 카드 아래 자리는 이제 줄 진척(.burst-row, 12 + 24 + 6 + 18 = 60px)이다 — 줄은 거의 늘 오므로 자리를 다 잡는다(자리 = 줄, 올 때 0px) */
+.burst-overlay[data-waiting] .burst-card:not(:has(~ .burst-row)) {
+  margin-bottom: 60px;
 }
-.burst-overlay .burst-card:has(~ .burst-past) {
+.burst-overlay .burst-card:has(~ .burst-row) {
   transition: none;
 }
 .burst-morning[data-late],
 .burst-unlock[data-late],
-.burst-past[data-late],
-.burst-past__dot[data-late] {
+.burst-row[data-late] {
   animation: saved-in 200ms ease-out both;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -10973,12 +10955,152 @@ main > form > .card-frame > p.text-\[13px\] > a {
   .burst-overlay:not([data-waiting]) .burst-text:has([data-late])::after,
   .burst-morning[data-late],
   .burst-unlock[data-late],
-  .burst-past[data-late],
-  .burst-past__dot[data-late] {
+  .burst-row[data-late] {
     animation: none;
   }
   .burst-overlay .burst-card,
   .burst-overlay .burst-text::after {
     transition: none;
+  }
+}
+
+/* ── 명세 69 (톤 v3.70): 도장판 줄 채우기 — 열흘 한 줄 ──────────────────────────────────────────
+   도장판은 한 줄에 10칸(甲 → 癸)이라 가로 한 줄 = 이어진 열흘이다. 다 찬 줄의 표시는 두 곳에서 같은 말:
+   **줄을 묶는 금빛 가는 선 + 줄 끝의 작은 인장**(키트 seal-collected 알파 — 60갑자 인장의 무늬를 금빛 글자색으로 찍는다).
+   금색은 선 · 글자색이지 면이 아니다(금 면은 "확인" 하나). 인주 빨강은 방금 찍은 칸 하나뿐. 새 그림 · 새 토큰 없음.
+   --row-gold = 한지 위에서 읽히는 금빛 선(v3.69의 금빛 글자색과 같은 값, gold 40% + gold-ink): 칸의 금 테(gold를 종이에 섞은 옅은 선)보다
+   두 단계 어두워 평균 행복도 농도와 섞이지 않고, 흑백에서도 먹에 가까운 선으로 남는다 */
+.board-rows,
+.burst-row {
+  --row-gold: color-mix(in srgb, var(--color-gold) 40%, var(--color-gold-ink));
+}
+
+/* 1. 나 탭 도장판: 칸 위에 얹는 겹. 칸 크기 · 칸 수는 그대로(열한 번째 칸 없음), 움직이지 않는다.
+      줄 r의 자리 = 격자 높이를 줄 수로 나눈 것(칸 사이 1px 포함). 선은 줄 바깥 가장자리 1.5px,
+      인장은 癸 칸 오른쪽 아래 모서리 13px(선 바로 안쪽)(오늘 점은 오른쪽 위라 겹치지 않는다) — 얼굴 위에서도 읽히게 종이색 받침 한 겹 */
+.board-rows {
+  position: relative;
+}
+.board-row-done {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc((100% + 1px) * var(--r) / var(--rows));
+  height: calc((100% - (var(--rows) - 1) * 1px) / var(--rows));
+  pointer-events: none;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1.5px var(--row-gold);
+}
+.board-row-done::before,
+.board-row-done::after {
+  content: "";
+  position: absolute;
+  right: 1.5px;
+  bottom: 1.5px;
+  width: 13px;
+  height: 13px;
+}
+.board-row-done::before {
+  border-radius: 2px;
+  background: var(--color-paper-2);
+}
+.board-row-done::after {
+  background: var(--row-gold);
+  -webkit-mask: url("/ui/seal-collected-clean.png") center / 100% 100% no-repeat;
+  mask: url("/ui/seal-collected-clean.png") center / 100% 100% no-repeat;
+}
+
+/* 2. 저장 팡: 이 줄 열 칸(지난 도장 점 7개가 있던 자리). 도장판의 그 줄을 작게 옮긴 것 —
+      빈 칸 = 빈 도장 자리(stamp-board-cell-empty), 모은 칸 = 먹 도장(stamp-inked-ink), 방금 찍은 칸 = 인주 도장(stamp-inked-red, 카드의 행복도 도장과 같은 그림).
+      칸 18px · 사이 3px · 묶음 여백 3/4px = 폭 215px(360px 화면의 카드 223px 안). 손가락이 닿지 않는 장식.
+      아래 글 13px muted 한 줄("이 줄 8 / 10" — 숫자는 진척, 점수가 아니다). 다 찬 첫 순간에는 15px 굵게 먹 "한 줄을 다 채웠어요".
+      높이는 어느 상태나 60px(12 + 24 + 6 + 18) — 기다리는 자리와 같다 */
+.burst-row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 12px;
+  animation: saved-in 300ms ease-out 150ms both;
+}
+.burst-row__cells {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(10, 18px);
+  gap: 3px;
+  padding: 3px 4px;
+  border-radius: 3px;
+}
+.burst-row__cell {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  background: url("/ui/stamp-board-cell-empty-clean.webp") center / 100% 100% no-repeat;
+}
+.burst-row__cell[data-on]::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  background: url("/ui/stamp-inked-ink-clean.png") center / contain no-repeat;
+}
+/* 방금 찍은 칸: 인주가 한 번 눌리듯(1.15 → 1, 160ms). 줄이 나타난 뒤에 */
+.burst-row__cell[data-just]::after {
+  inset: 0;
+  background-image: url("/ui/stamp-inked-red-clean.png");
+  animation: row-stamp-in 160ms ease-out 480ms both;
+}
+.burst-row[data-late] .burst-row__cell[data-just]::after {
+  animation-delay: 200ms;
+}
+@keyframes row-stamp-in {
+  from {
+    transform: scale(1.15);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+/* 다 찬 줄: 도장판과 같은 금빛 선 + 줄 끝 인장(줄 오른쪽 바깥 5px — 열 칸의 가운데 정렬은 그대로) */
+.burst-row[data-full] .burst-row__cells {
+  box-shadow: inset 0 0 0 1.5px var(--row-gold);
+}
+.burst-row[data-full] .burst-row__cells::after {
+  content: "";
+  position: absolute;
+  left: calc(100% + 5px);
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin-top: -8px;
+  background: var(--row-gold);
+  -webkit-mask: url("/ui/seal-collected-clean.png") center / 100% 100% no-repeat;
+  mask: url("/ui/seal-collected-clean.png") center / 100% 100% no-repeat;
+}
+.burst-row__text {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+.burst-row[data-celebrate] .burst-row__text {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+/* 다 찬 첫 순간의 금빛 가루(팡의 조각 그대로 여덟, 한 번): 인주가 눌린 뒤에 줄에서 퍼진다. 기다리는 동안은 보이지 않는다 */
+.burst-row > .burst-bit {
+  opacity: 0;
+  animation-delay: 620ms;
+  animation-fill-mode: forwards;
+}
+.burst-row[data-late] > .burst-bit {
+  animation-delay: 340ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .burst-row__cell[data-just]::after {
+    animation: none;
   }
 }

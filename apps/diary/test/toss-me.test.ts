@@ -16,6 +16,9 @@ import type { MeResponse, MeView } from "@/lib/toss/contract";
 import { fortuneScoresFrom, meQueryOf, meViewOf } from "@/lib/toss/me-view";
 import { issueToken } from "@/lib/toss/token";
 
+// 나 화면 계산(만세력 · 앞날 예상 · 통계)을 통째로 돌리는 시험이라, 전체를 함께 돌리면 5초를 넘길 때가 있다(2026-12-16)
+vi.setConfig({ testTimeout: 20_000 });
+
 const ENV_KEYS = ["TOSS_SESSION_SECRET", "TOSS_ALLOWED_ORIGINS", "TOSS_DEV_AUTH", "VERCEL_ENV"] as const;
 const savedEnv: Record<string, string | undefined> = {};
 /** 2026-12-02 12:00 KST (수요일) */
@@ -226,6 +229,9 @@ describe("GET /api/toss/me", () => {
       entryRow(B, "2026-11-29", 1, { note: "남의 것" }),
     );
     const g = dayGanji(TODAY);
+    // 명세 69: 그날이 든 도장판 줄(열흘)의 진척 — 세 기록 중 같은 줄에 든 칸만 찬다
+    const met = [TODAY, "2026-12-01", "2026-11-30"].map((d) => dayGanji(d).index);
+    const rowStart = Math.floor(g.index / 10) * 10;
     const v = (await getMe(`?d=${TODAY}&saved=${TODAY}`)).me as MeView;
     expect(v.saved).toEqual({
       date: TODAY,
@@ -239,6 +245,15 @@ describe("GET /api/toss/me", () => {
       signatureTail: "9|기쁨,평온|좋은 날|",
       morning: null,
       unlockLeft: 4,
+      row: {
+        row: rowStart / 10,
+        col: g.index % 10,
+        filled: Array.from({ length: 10 }, (_, c) => met.includes(rowStart + c)),
+        justFilled: false,
+        rowsDone: 0,
+        from: addDays(TODAY, -(g.index % 10)),
+        to: addDays(TODAY, 9 - (g.index % 10)),
+      },
     });
     // 명세 65: 그날 운세 캐시가 있으면 headline이 실린다 — 남의 운세는 안 실린다, headline 없는 옛 캐시는 null
     db.rowsOf("night_fortunes").push(

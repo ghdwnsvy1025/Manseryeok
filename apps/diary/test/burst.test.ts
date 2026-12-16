@@ -4,19 +4,28 @@ import { relativeDayWord } from "@/lib/time";
 
 // 명세 68: 저장 팡을 저장 버튼을 누르는 순간 띄우고, 나 화면이 서버 답으로 늦은 줄을 채운다
 const base: BurstBase = { date: "2026-12-16", ganjiKo: "갑진", ganjiHanja: "甲辰", cardSrc: "/cards-square/갑진.webp?v=2", happiness: 7, when: "오늘" };
-const extra: BurstExtra = { morning: "차분히 정리하는 날", unlockLeft: 3, recentHappiness: [5, 6] };
+const extra: BurstExtra = { morning: "차분히 정리하는 날", unlockLeft: 3, recentHappiness: [5, 6], row: null };
+// 명세 69: 이 저장으로 줄(열흘)이 다 찼다
+const rowDone: BurstExtra = { ...extra, row: { row: 4, filled: Array(10).fill(true), col: 0, justFilled: true, rowsDone: 1, from: "2026-12-16", to: "2026-12-25" } };
 
 const store = new Map<string, string>();
+const local = new Map<string, string>();
 beforeEach(() => {
   resetBurstForTest();
   store.clear();
+  local.clear();
   (globalThis as { sessionStorage?: unknown }).sessionStorage = {
     getItem: (k: string) => store.get(k) ?? null,
     setItem: (k: string, v: string) => void store.set(k, v),
   };
+  (globalThis as { localStorage?: unknown }).localStorage = {
+    getItem: (k: string) => local.get(k) ?? null,
+    setItem: (k: string, v: string) => void local.set(k, v),
+  };
 });
 afterEach(() => {
   delete (globalThis as { sessionStorage?: unknown }).sessionStorage;
+  delete (globalThis as { localStorage?: unknown }).localStorage;
 });
 
 describe("저장 팡 가게 (lib/burst.ts)", () => {
@@ -71,6 +80,29 @@ describe("저장 팡 가게 (lib/burst.ts)", () => {
     landSaveBurst({ ...base, date: "2026-12-15", when: "어제" }, extra, "2026-12-15|1|k");
     expect(burstSnapshot()?.id).not.toBe(id);
     expect(burstSnapshot()?.base.date).toBe("2026-12-15");
+  });
+
+  it("명세 69: 줄이 다 찬 저장은 축하를 켠다 — 같은 날을 고쳐 다시 저장하면 다시 켜지 않는다", () => {
+    openSaveBurst(base);
+    landSaveBurst(base, rowDone, "2026-12-16|1|k");
+    expect(burstSnapshot()?.celebrateRow).toBe(true);
+    closeSaveBurst(burstSnapshot()!.id);
+    openSaveBurst(base);
+    landSaveBurst(base, rowDone, "2026-12-16|2|k2");
+    expect(burstSnapshot()?.celebrateRow).toBe(false);
+  });
+
+  it("명세 69: 줄이 덜 찼거나 답이 오기 전에 닫았으면 축하하지 않는다(닫은 경우 한 번을 남긴다)", () => {
+    openSaveBurst(base);
+    landSaveBurst(base, { ...rowDone, row: { ...rowDone.row!, justFilled: false } }, "2026-12-16|1|k");
+    expect(burstSnapshot()?.celebrateRow).toBe(false);
+    const id = openSaveBurst(base);
+    closeSaveBurst(id);
+    landSaveBurst(base, rowDone, "2026-12-16|2|k");
+    expect(burstSnapshot()?.celebrateRow).toBe(false);
+    openSaveBurst(base);
+    landSaveBurst(base, rowDone, "2026-12-16|3|k");
+    expect(burstSnapshot()?.celebrateRow).toBe(true);
   });
 
   it("그날을 부르는 말", () => {

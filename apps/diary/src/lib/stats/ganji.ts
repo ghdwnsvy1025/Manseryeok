@@ -3,6 +3,7 @@
 import { BRANCHES, BRANCHES_KO, ELEMENT_EN_TO_KO, ELEMENT_WORD as ENGINE_ELEMENT_WORD, GANJI_60, STEMS, STEMS_KO, STEM_META, BRANCH_META } from "@saju/engine";
 import type { EntryLike } from "../fortune/personal";
 import { AREAS, type AreaKey, type Areas } from "../entry";
+import { addDays } from "../time";
 
 /** 영역 점수까지 있는 기록 (2026-10-31) */
 type AreaEntry = EntryLike & { areas?: Areas | null };
@@ -74,6 +75,57 @@ export function ganjiGrid(entries: EntryLike[]): GanjiCell[] {
     (k) => STEMS_KO[Number(k) % 10]! + BRANCHES_KO[Number(k) % 12]!,
   );
   return buckets.map((b) => ({ ...b, index: Number(b.key), hanja: GANJI_60[Number(b.key)]! }));
+}
+
+/**
+ * 명세 69 (2026-12-16 주인 "줄 채우기 먼저"): 도장판 줄 채우기.
+ * 격자는 간지 순번대로 한 줄에 10칸(甲 → 癸)이라 가로 한 줄 = 이어진 열흘이다. 6줄 × 10칸.
+ * 칸을 모은 것 = 그 간지 날의 기록이 하나라도 있다(지난 날을 채운 것도 같다 — "모은 카드"와 같은 규칙, 주인 추천안).
+ */
+export const ROW_SIZE = 10;
+export const ROW_COUNT = GANJI_60.length / ROW_SIZE;
+
+export interface RowProgress {
+  /** 줄 번호 0~5 (위에서부터) */
+  row: number;
+  /** 그 줄 열 칸을 모았는지 — 왼쪽(甲)부터 */
+  filled: boolean[];
+  /** 저장한 날의 칸 0~9 */
+  col: number;
+  /** 이번 저장으로 그 줄의 마지막 칸이 찼다: 줄이 다 찼고, 저장한 날의 간지 기록이 그 하루뿐이다 */
+  justFilled: boolean;
+  /** 다 찬 줄 수 0~6 */
+  rowsDone: number;
+  /** 저장한 날이 든 이번 열흘의 첫날 · 끝날 YYYY-MM-DD (甲일 ~ 癸일). 날짜를 모르면 null — 2026-12-16 주인 "한줄은 어떻게 채우는 거야??" */
+  from: string | null;
+  to: string | null;
+}
+
+/** 줄마다 다 찼는지 (6개, 위에서부터) */
+export function fullRows(cells: GanjiCell[]): boolean[] {
+  const byIndex = new Map(cells.map((c) => [c.index, c.n > 0]));
+  return Array.from({ length: ROW_COUNT }, (_, r) =>
+    Array.from({ length: ROW_SIZE }, (_, c) => byIndex.get(r * ROW_SIZE + c) === true).every(Boolean),
+  );
+}
+
+/** 저장한 날(간지 순번 index, 날짜 date)이 든 줄의 진척. cells는 저장한 기록까지 들어간 격자 */
+export function rowProgressOf(cells: GanjiCell[], index: number, date?: string): RowProgress {
+  const i = ((Math.trunc(index) % GANJI_60.length) + GANJI_60.length) % GANJI_60.length;
+  const row = Math.floor(i / ROW_SIZE);
+  const col = i % ROW_SIZE;
+  const count = new Map(cells.map((c) => [c.index, c.n]));
+  const filled = Array.from({ length: ROW_SIZE }, (_, c) => (count.get(row * ROW_SIZE + c) ?? 0) > 0);
+  const full = filled.every(Boolean);
+  return {
+    row,
+    filled,
+    col,
+    justFilled: full && (count.get(i) ?? 0) === 1,
+    rowsDone: fullRows(cells).filter(Boolean).length,
+    from: date ? addDays(date, -col) : null,
+    to: date ? addDays(date, ROW_SIZE - 1 - col) : null,
+  };
 }
 
 export function byStem(entries: EntryLike[]): Bucket[] {

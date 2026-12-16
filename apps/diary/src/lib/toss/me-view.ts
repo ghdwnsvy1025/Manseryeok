@@ -12,7 +12,7 @@ import { dayGanji } from "../ganji";
 import { sajuChart } from "../saju/chart";
 import { bestWorstDays, fortuneAccuracy, growingSeries, habitOf, happinessSeries, monthlySeries, moodTop, nextUnlock, streakOf, type PickedDay } from "../stats/extra";
 import { forecastWindow, type ForecastDay } from "../stats/forecast";
-import { byBranch, byElement, byStem, ganjiGrid, highlights } from "../stats/ganji";
+import { byBranch, byElement, byStem, ganjiGrid, highlights, rowProgressOf } from "../stats/ganji";
 import { forecastVersus, happyWhen, INSIGHT_UNLOCK_DAYS } from "../stats/insight";
 import { stateByGlyph } from "../stats/states";
 import { addDays, formatKoreanDate, parseYmd, relativeDayWord } from "../time";
@@ -113,6 +113,7 @@ export function meViewOf(input: MeViewInput): MeView {
       signatureTail: `${savedEntry.happiness}|${savedEntry.moods.join(",")}|${savedEntry.note ?? ""}|${savedEntry.promise ?? ""}`,
       morning: savedMorning,
       unlockLeft: INSIGHT_UNLOCK_DAYS - all.length,
+      row: rowProgressOf(cells, savedEntry.day_ganji_index, savedDate),
     };
   }
 

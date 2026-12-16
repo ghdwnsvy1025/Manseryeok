@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import type { RowProgress } from "@/lib/stats/ganji";
+import { dayRangeWord } from "@/lib/time";
 
 interface Props {
   /**
@@ -21,7 +23,7 @@ interface Props {
   signature?: string;
   /** 오늘의 작은 약속을 지킨 날 (톤 v3.2) → 카드가 금테. 시각은 디자이너가 data-kept로 입힌다 */
   kept?: boolean;
-  /** 지난 도장들: 최근 7개 기록의 행복도 (오늘 제외, 최신순). 카드 아래 가장자리에 작은 인주 점으로 — 시각은 디자이너 */
+  /** 지난 도장들: 최근 7개 기록의 행복도 (오늘 제외, 최신순). 명세 69부터 그리지 않는다 — 그 자리는 줄 진척(row). 부르는 쪽 호환으로 받기만 한다 */
   recentHappiness?: number[];
   /**
    * "save"(기본) = 저장 완료 팡: 오버레이 + 도장 + 글자 + "확인" 버튼으로 걷힘 (v3.6, 자동 닫힘 없음).
@@ -40,6 +42,13 @@ interface Props {
    * 오버레이에 data-waiting — 늦은 줄이 들어올 자리를 디자이너가 잡아 "확인"이 밀리지 않게. 열린 뒤에 생긴 줄 · 점에는 data-late
    */
   waiting?: boolean;
+  /**
+   * 명세 69 (2026-12-16 주인 "줄 채우기 먼저"): 저장한 날이 든 도장판 줄(이어진 열흘)의 진척 — 늦은 줄(서버 답 뒤).
+   * filled[10] · col(저장한 칸) · justFilled · rowsDone. 없으면(옛 서버 · 답 전) 줄 진척을 그리지 않는다. 시각은 디자이너
+   */
+  row?: RowProgress | null;
+  /** 명세 69: 이 저장으로 줄이 다 찼고 이 기기에서 처음 — "한 줄을 다 채웠어요" + 금빛 가루. 같은 날을 고쳐 다시 저장하면 false */
+  celebrateRow?: boolean;
   /**
    * save 모드: 닫힘(확인 → 0.2초)이 끝나면 부른다. 주면 주소 꼬리 떼기 · 달력으로 내려가기를 하지 않는다 — 부른 쪽(BurstHost → 나 화면 BurstLanding)이 한다.
    * 안 주면 전처럼 이 조각이 직접 한다
@@ -91,10 +100,10 @@ function Bit({ kind, box, size, dx, dy, rot }: { kind: "paper" | "gold"; box: [n
  * v3.6: 자동으로 닫히지 않고 "확인" 금색 버튼으로만 닫힌다(바깥 탭 무시). 설명 한 줄(행복도·간지·약속 지킴). reduced-motion이면 팡·흩날림 없이 카드만.
  * 오늘 화면(/?saved=날짜)에서 한 번만 뜬다. 저장 자체는 서버 액션이 끝낸 뒤라 성공이 보장된다.
  */
-export function SaveBurst({ ganjiKo, ganjiHanja, cardSrc, characterSrc, happiness, signature = "", kept = false, recentHappiness = [], mode = "save", when = "오늘", morning = null, unlockLeft, waiting = false, onClose }: Props) {
+export function SaveBurst({ ganjiKo, ganjiHanja, cardSrc, characterSrc, happiness, signature = "", kept = false, mode = "save", when = "오늘", morning = null, unlockLeft, waiting = false, row = null, celebrateRow = false, onClose }: Props) {
   const [phase, setPhase] = useState<"hidden" | "open" | "closing">("hidden");
-  // 명세 68: 처음 그릴 때 있던 줄. 그 뒤에 생긴 줄 · 점은 data-late(디자이너가 짧게 나타나게)
-  const [atOpen] = useState(() => ({ morning: Boolean(morning), unlock: unlockLeft !== undefined && unlockLeft >= 0, past: recentHappiness.length > 0 }));
+  // 명세 68: 처음 그릴 때 있던 줄. 그 뒤에 생긴 줄은 data-late(디자이너가 짧게 나타나게). 명세 69: 지난 도장 점 자리는 줄 진척(row)이 맡는다
+  const [atOpen] = useState(() => ({ morning: Boolean(morning), unlock: unlockLeft !== undefined && unlockLeft >= 0, row: Boolean(row) }));
   const late = (had: boolean) => (had ? undefined : "");
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -198,6 +207,18 @@ export function SaveBurst({ ganjiKo, ganjiHanja, cardSrc, characterSrc, happines
     },
   );
 
+  // 명세 69: 줄 진척. 찬 칸 수 · 다 찼는지 · 다 찬 첫 순간의 금빛 가루(방향 · 거리 고정 — 위 조각들과 같은 까닭)
+  const rowCount = row ? row.filled.filter(Boolean).length : 0;
+  const rowFull = row !== null && row.filled.length > 0 && row.filled.every(Boolean);
+  // 2026-12-16 주인 "한줄은 어떻게 채우는 거야??": 한 줄이 어느 열흘인지 날짜로 — "12월 16일 ~ 25일 열흘 · 8 / 10"
+  const rowRange = row?.from && row.to ? dayRangeWord(row.from, row.to) : null;
+  const rowDust = GOLD_BITS.map((box, i) => {
+    const angle = (i / GOLD_BITS.length) * Math.PI * 2 + (i % 2 ? 0.3 : -0.2);
+    const dist = 78 + (i % 3) * 22;
+    // 줄은 가로로 길다 — 가로로 더 멀리, 세로는 덜
+    return { kind: "gold" as const, box, dx: Math.round(Math.cos(angle) * dist * 1.5), dy: Math.round(Math.sin(angle) * dist * 0.75), rot: (i % 2 ? 1 : -1) * (50 + (i % 4) * 20), size: 14 + (i % 3) * 5 };
+  });
+
   // reveal (/welcome, v3.8): 정사각 무대 하나. 실루엣(card-frame 틀 + paper-2 + 검은 컷아웃, 정지) → 1.2초 뒤 팡 → 정사각 카드가 같은 자리·같은 크기로.
   // 글·버튼은 부모의 형제 .burst-text — data-phase가 "silhouette"인 동안 CSS가 숨긴다. 캡션 한 줄은 여기서
   if (reveal) {
@@ -255,14 +276,34 @@ export function SaveBurst({ ganjiKo, ganjiHanja, cardSrc, characterSrc, happines
           )}
         </div>
       )}
-      {/* 지난 도장들 (v3.3 → v3.5에서 틀 아래 바깥으로): 최근 7개, 최신순. 번호 없음. 12px 인주 점, 간격 6px.
-          점의 농도 = 그날 행복도 (--h). 글자와 같은 150ms 뒤에 나타난다 */}
-      {!reveal && recentHappiness.length > 0 && (
-        <ul className="burst-past" aria-label="지난 도장들" data-late={late(atOpen.past)}>
-          {recentHappiness.map((h, i) => (
-            <li key={i} data-happiness={h} className="burst-past__dot" style={{ "--h": h } as CSSProperties} />
-          ))}
-        </ul>
+      {/* 명세 69: 이 줄 열 칸 — 지난 도장 점 7개(v3.3, recentHappiness)가 있던 자리. 도장판의 한 줄(이어진 열흘)을 작게 옮긴 것.
+          빈 칸 = 빈 도장 자리, 모은 칸 = 먹 도장, 방금 찍은 칸 = 인주 도장. 다 찬 줄은 도장판과 같은 금빛 선 + 끝 인장(CSS) */}
+      {!reveal && row && (
+        <div
+          className="burst-row"
+          role="img"
+          aria-label={
+            rowFull && celebrateRow
+              ? `${rowRange ? `${rowRange} ` : ""}열흘 한 줄을 다 채웠어요`
+              : rowRange
+                ? `${rowRange} 열흘 중 ${rowCount}칸을 모았어요`
+                : `이 줄 열 칸 중 ${rowCount}칸`
+          }
+          data-full={rowFull ? "" : undefined}
+          data-celebrate={rowFull && celebrateRow ? "" : undefined}
+          data-late={late(atOpen.row)}
+        >
+          {/* 줄을 다 채운 첫 순간에만: 팡의 금빛 가루 여덟 조각을 한 번 더 (같은 조각, 줄에서 퍼진다) */}
+          {rowFull && celebrateRow && rowDust.map((b, i) => <Bit key={i} {...b} />)}
+          <span className="burst-row__cells" aria-hidden>
+            {row.filled.map((on, i) => (
+              <span key={i} className="burst-row__cell" data-on={on || i === row.col ? "" : undefined} data-just={i === row.col ? "" : undefined} />
+            ))}
+          </span>
+          <span className="burst-row__text" aria-hidden>
+            {rowFull && celebrateRow ? "한 줄을 다 채웠어요" : rowRange ? `${rowRange} 열흘 · ${rowCount} / 10` : `이 줄 ${rowCount} / 10`}
+          </span>
+        </div>
       )}
     </div>
   );

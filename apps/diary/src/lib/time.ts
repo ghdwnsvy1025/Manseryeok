@@ -62,6 +62,14 @@ export function formatKoreanDate(ymd: string): string {
 }
 
 /** 저장 팡이 그날을 부르는 말: "오늘" · "어제" · "10월 13일" (웹 나 화면 · 토스 me-view · 쓰기 폼이 같이 쓴다) */
+/** 명세 69: 열흘 한 줄의 날짜 — "12월 16일 ~ 25일", 달이 바뀌면 "12월 26일 ~ 1월 4일" */
+export function dayRangeWord(from: string, to: string): string {
+  const a = parseYmd(from);
+  const b = parseYmd(to);
+  if (!a || !b) return `${from} ~ ${to}`;
+  return a.month === b.month ? `${a.month}월 ${a.day}일 ~ ${b.day}일` : `${a.month}월 ${a.day}일 ~ ${b.month}월 ${b.day}일`;
+}
+
 export function relativeDayWord(ymd: string, today: string): string {
   if (ymd === today) return "오늘";
   if (ymd === addDays(today, -1)) return "어제";
