@@ -19,6 +19,14 @@ export function BurstHost() {
     trackedRow.current = s.id;
     track("album_row_done", { row: row.row + 1, rows_done: row.rowsDone });
   }, [s, row]);
+  // 명세 70: 절기 도장을 받은 저장 — 이용 기록 한 번(이름표에 "day"가 들어가면 이용 기록이 지우므로 count)
+  const trackedTerm = useRef<number | null>(null);
+  const term = s?.extra?.term ?? null;
+  useEffect(() => {
+    if (!s || !s.celebrateTerm || !term || trackedTerm.current === s.id) return;
+    trackedTerm.current = s.id;
+    track("jeolgi_stamp_done", { term: term.name, count: term.count });
+  }, [s, term]);
   if (!s || s.closed) return null;
   return (
     <SaveBurst
@@ -28,11 +36,12 @@ export function BurstHost() {
       cardSrc={s.base.cardSrc}
       happiness={s.base.happiness}
       when={s.base.when}
-      morning={s.extra?.morning ?? null}
       unlockLeft={s.extra?.unlockLeft}
       recentHappiness={s.extra?.recentHappiness ?? []}
       row={row}
       celebrateRow={s.celebrateRow}
+      term={term}
+      celebrateTerm={s.celebrateTerm}
       waiting={!s.extra}
       signature={`host:${s.at}:${s.id}`}
       onClose={() => closeSaveBurst(s.id)}

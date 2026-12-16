@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import type { RowProgress } from "@/lib/stats/ganji";
+import type { TermProgress } from "@/lib/stats/jeolgi";
 import { dayRangeWord } from "@/lib/time";
 
 interface Props {
@@ -33,8 +34,6 @@ interface Props {
   mode?: "save" | "reveal";
   /** save 모드: 저장한 날을 부르는 말 ("오늘", "어제", "10월 13일"). 기본 "오늘" */
   when?: string;
-  /** 명세 65 (2026-12-15): 그날 운세의 headline. 있으면 설명 아래 "{when} 운세" 한 줄 — 운세와 내 하루를 나란히. 단계 · 점수는 쓰지 않는다 */
-  morning?: string | null;
   /** 명세 65: 기록 7일까지 남은 날(7 − 기록 수). 1 이상이면 "N일 더 쓰면…", 0이면 "이제…", 음수 · 없음이면 줄째 없음 */
   unlockLeft?: number;
   /**
@@ -49,6 +48,10 @@ interface Props {
   row?: RowProgress | null;
   /** 명세 69: 이 저장으로 줄이 다 찼고 이 기기에서 처음 — "한 줄을 다 채웠어요" + 금빛 가루. 같은 날을 고쳐 다시 저장하면 false */
   celebrateRow?: boolean;
+  /** 명세 70: 저장한 날이 든 절기의 진척(늦은 줄). 팡은 celebrateTerm일 때만 그린다 — 나머지 날의 진척은 오늘 기록 카드 칩 · 나 탭 절기 도장판 */
+  term?: TermProgress | null;
+  /** 명세 70: 이 저장으로 그 절기의 다섯째 날이 찼고 이 기기에서 처음 — "○○ 도장을 받았어요" + 절기 이름 인장 */
+  celebrateTerm?: boolean;
   /**
    * save 모드: 닫힘(확인 → 0.2초)이 끝나면 부른다. 주면 주소 꼬리 떼기 · 달력으로 내려가기를 하지 않는다 — 부른 쪽(BurstHost → 나 화면 BurstLanding)이 한다.
    * 안 주면 전처럼 이 조각이 직접 한다
@@ -100,10 +103,11 @@ function Bit({ kind, box, size, dx, dy, rot }: { kind: "paper" | "gold"; box: [n
  * v3.6: 자동으로 닫히지 않고 "확인" 금색 버튼으로만 닫힌다(바깥 탭 무시). 설명 한 줄(행복도·간지·약속 지킴). reduced-motion이면 팡·흩날림 없이 카드만.
  * 오늘 화면(/?saved=날짜)에서 한 번만 뜬다. 저장 자체는 서버 액션이 끝낸 뒤라 성공이 보장된다.
  */
-export function SaveBurst({ ganjiKo, ganjiHanja, cardSrc, characterSrc, happiness, signature = "", kept = false, mode = "save", when = "오늘", morning = null, unlockLeft, waiting = false, row = null, celebrateRow = false, onClose }: Props) {
+export function SaveBurst({ ganjiKo, ganjiHanja, cardSrc, characterSrc, happiness, signature = "", kept = false, mode = "save", when = "오늘", unlockLeft, waiting = false, row = null, celebrateRow = false, term = null, celebrateTerm = false, onClose }: Props) {
   const [phase, setPhase] = useState<"hidden" | "open" | "closing">("hidden");
   // 명세 68: 처음 그릴 때 있던 줄. 그 뒤에 생긴 줄은 data-late(디자이너가 짧게 나타나게). 명세 69: 지난 도장 점 자리는 줄 진척(row)이 맡는다
-  const [atOpen] = useState(() => ({ morning: Boolean(morning), unlock: unlockLeft !== undefined && unlockLeft >= 0, row: Boolean(row) }));
+  // 2026-12-17 주인: 팡의 "오늘 운세" 한 줄(명세 65)은 오늘 탭 운세 카드와 겹쳐 뺐다 — 그 자리에 절기 도장(명세 70, 받은 날만)
+  const [atOpen] = useState(() => ({ unlock: unlockLeft !== undefined && unlockLeft >= 0, row: Boolean(row), term: Boolean(term && celebrateTerm) }));
   const late = (had: boolean) => (had ? undefined : "");
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -327,11 +331,15 @@ export function SaveBurst({ ganjiKo, ganjiHanja, cardSrc, characterSrc, happines
             {when} 행복도 {happiness}점을 {ganjiKo}일 카드에 찍었어요{kept && `. ${when} 포인트도 해냈어요`}
           </span>
         )}
-        {/* 명세 65: 그날 운세 한 줄 — 견주거나 판정하지 않고 나란히만 놓는다. 모양은 디자이너(.burst-morning) */}
-        {morning && (
-          <span className="burst-morning" data-late={late(atOpen.morning)}>
-            <span className="burst-morning__label">{when} 운세</span>
-            <span className="burst-morning__text">{morning}</span>
+        {/* 명세 70: 절기 도장을 받은 저장에만 — 절기 이름 인장 + 한 줄. 모양은 디자이너(.burst-term) */}
+        {term && celebrateTerm && (
+          <span className="burst-term" data-late={late(atOpen.term)}>
+            {/* 금빛 가루는 한 번 — 같은 저장으로 줄(명세 69)도 다 찼으면 줄 쪽 가루만 */}
+            {!(rowFull && celebrateRow) && rowDust.map((b, i) => <Bit key={i} {...b} />)}
+            <span className="burst-term__seal" aria-hidden>
+              {term.name}
+            </span>
+            <span className="burst-term__text">{term.name} 도장을 받았어요</span>
           </span>
         )}
         {/* 명세 65: 첫 주 안내 — "예상은 맞았을까?"(기록 7일)까지 남은 날 */}

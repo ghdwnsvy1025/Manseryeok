@@ -4,9 +4,11 @@ import { relativeDayWord } from "@/lib/time";
 
 // 명세 68: 저장 팡을 저장 버튼을 누르는 순간 띄우고, 나 화면이 서버 답으로 늦은 줄을 채운다
 const base: BurstBase = { date: "2026-12-16", ganjiKo: "갑진", ganjiHanja: "甲辰", cardSrc: "/cards-square/갑진.webp?v=2", happiness: 7, when: "오늘" };
-const extra: BurstExtra = { morning: "차분히 정리하는 날", unlockLeft: 3, recentHappiness: [5, 6], row: null };
+const extra: BurstExtra = { unlockLeft: 3, recentHappiness: [5, 6], row: null, term: null };
 // 명세 69: 이 저장으로 줄(열흘)이 다 찼다
 const rowDone: BurstExtra = { ...extra, row: { row: 4, filled: Array(10).fill(true), col: 0, justFilled: true, rowsDone: 1, from: "2026-12-16", to: "2026-12-25" } };
+// 명세 70: 이 저장으로 절기(대설)의 다섯째 날이 찼다
+const termDone: BurstExtra = { ...extra, term: { name: "대설", from: "2026-12-07", to: "2026-12-21", count: 5, need: 5, done: true, justDone: true } };
 
 const store = new Map<string, string>();
 const local = new Map<string, string>();
@@ -103,6 +105,31 @@ describe("저장 팡 가게 (lib/burst.ts)", () => {
     openSaveBurst(base);
     landSaveBurst(base, rowDone, "2026-12-16|3|k");
     expect(burstSnapshot()?.celebrateRow).toBe(true);
+  });
+
+  it("명세 70: 절기 다섯째 날을 채운 저장은 도장 축하를 켠다 — 그 절기에 한 번만", () => {
+    openSaveBurst(base);
+    landSaveBurst(base, termDone, "2026-12-16|1|k");
+    expect(burstSnapshot()).toMatchObject({ celebrateTerm: true, celebrateRow: false });
+    expect(local.get("saju-term-done:2026-12-07")).toBe("1");
+    // 같은 절기의 다른 날을 고쳐 다시 저장해도(다섯 날 그대로) 다시 켜지 않는다
+    openSaveBurst({ ...base, date: "2026-12-15" });
+    landSaveBurst({ ...base, date: "2026-12-15" }, termDone, "2026-12-15|2|k");
+    expect(burstSnapshot()?.celebrateTerm).toBe(false);
+  });
+
+  it("명세 70: 다섯 날이 안 됐거나 이미 넘었으면, 답 전에 닫았으면 축하하지 않는다(닫은 경우 한 번을 남긴다)", () => {
+    openSaveBurst(base);
+    landSaveBurst(base, { ...termDone, term: { ...termDone.term!, count: 4, done: false, justDone: false } }, "2026-12-16|1|k");
+    expect(burstSnapshot()?.celebrateTerm).toBe(false);
+    openSaveBurst(base);
+    landSaveBurst(base, { ...termDone, term: { ...termDone.term!, count: 6, justDone: false } }, "2026-12-16|2|k");
+    expect(burstSnapshot()?.celebrateTerm).toBe(false);
+    const id = openSaveBurst(base);
+    closeSaveBurst(id);
+    landSaveBurst(base, termDone, "2026-12-16|3|k");
+    expect(burstSnapshot()?.celebrateTerm).toBe(false);
+    expect(local.has("saju-term-done:2026-12-07")).toBe(false);
   });
 
   it("그날을 부르는 말", () => {

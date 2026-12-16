@@ -19,6 +19,7 @@ import type { CalendarMonth } from "@/lib/calendar";
 import type { SajuChart } from "@/lib/saju/chart";
 import type { YearFlow } from "@/lib/saju/yearFlow";
 import type { RowProgress } from "@/lib/stats/ganji";
+import type { TermBoard, TermProgress } from "@/lib/stats/jeolgi";
 import type { FortuneAccuracy, MoodCount, SeriesPoint, Streak, Unlock } from "@/lib/stats/extra";
 import type { Bucket, GanjiCell, Highlights } from "@/lib/stats/ganji";
 import type { ForecastVersus, HappyWhen } from "@/lib/stats/insight";
@@ -132,7 +133,13 @@ export interface TodayResponse {
   /** 어제가 비었거나 오래 비웠을 때의 한 줄 */
   gap: GapNotice;
   /** 오늘 기록 카드 아래 소식: 오늘 일진 카드를 몇 번째 만났는지, 모은 카드 수, 연속 기록 */
-  news: { sameGanjiTimes: number; metCards: number; streak: number };
+  news: {
+    sameGanjiTimes: number;
+    metCards: number;
+    streak: number;
+    /** 명세 70: 오늘이 든 절기의 진척 — 오늘 기록 카드의 칩("대설 ●●●○○"). 없으면(옛 서버) 칩은 연속 기록 */
+    term?: TermProgress;
+  };
   /** 명세 67 2판 → 68: "올해 흐름"(12월은 다음 해). 이름 + 좋은 것/조심할 것 영역 + 절기 달 12개(좋음 · 보통 · 조심) — 점수 숫자 없음.
    *  2026-12-16 나 탭에서 오늘로 옮겼다. 생년월일이 없거나 원국 계산이 실패하면 null */
   yearFlow: YearFlow | null;
@@ -245,12 +252,12 @@ export interface MeSaved {
   recentHappiness: number[];
   /** 같은 저장을 두 번 터뜨리지 않는 열쇠의 뒷부분(행복도|기분|메모|약속). 화면이 앞에 날짜 · 시각을 붙인다 */
   signatureTail: string;
-  /** 명세 65: 그날 아침 운세의 headline(운세 캐시가 없으면 null — 팡에 줄째 없음) */
-  morning: string | null;
   /** 명세 65: 기록 7일까지 남은 날(INSIGHT_UNLOCK_DAYS − 기록 수). 0이면 오늘 열림, 음수면 이미 열림 */
   unlockLeft: number;
   /** 명세 69: 저장한 날이 든 도장판 줄(열흘)의 진척. 이 칸이 없는 옛 서버면 팡에 줄 진척이 없다 */
   row?: RowProgress;
+  /** 명세 70: 저장한 날이 든 절기의 진척. justDone이면 팡이 "○○ 도장을 받았어요"(그 절기에 한 번, 기기 기준) */
+  term?: TermProgress;
 }
 export interface MeView {
   /** 물음 인장 둘(기록 7일부터): 열렸는지, 남은 날 수, 문턱 */
@@ -266,6 +273,8 @@ export interface MeView {
   calendar: { month: CalendarMonth; days: Record<string, MeDayInfo> };
   /** 60갑자 도장판 */
   grid: { cells: GanjiCell[]; todayIndex: number; filled: number };
+  /** 명세 70: 절기 도장판 — 사주의 해(입춘 → 대한) 24칸. 없으면(옛 서버) 판을 그리지 않는다 */
+  terms?: TermBoard;
   /** "자세한 통계" 서랍 */
   stats: {
     highlights: Highlights;

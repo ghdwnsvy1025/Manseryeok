@@ -298,7 +298,7 @@ describe("today", () => {
       gap: null,
       fortuneVersion: FORTUNE_VERSION,
       fortuneDefaultOpen: true,
-      news: { sameGanjiTimes: 0, metCards: 0, streak: 0 },
+      news: { sameGanjiTimes: 0, metCards: 0, streak: 0, term: { name: "소설", from: "2026-11-22", to: "2026-12-06", count: 0, need: 5, done: false, justDone: false } },
     });
     expect(getTodayFortune).not.toHaveBeenCalled();
     expect(after).not.toHaveBeenCalled();
@@ -372,7 +372,8 @@ describe("today", () => {
     const body = await getToday();
     expect(body.entry).toEqual({ date: TODAY, happiness: 8, moods: ["기쁨"], note: "오늘", states: { pace: 1 }, tomorrowNote: null });
     expect(body.yesterdayNote).toBe("내일은 산책");
-    expect(body.news).toEqual({ sameGanjiTimes: 1, metCards: 2, streak: 2 });
+    // 명세 70: 칩은 절기 다섯 칸 — 내 기록(오늘 · 어제)만 센다
+    expect(body.news).toEqual({ sameGanjiTimes: 1, metCards: 2, streak: 2, term: { name: "소설", from: "2026-11-22", to: "2026-12-06", count: 2, need: 5, done: false, justDone: false } });
     expect(body.gap).toBeNull();
     expect(JSON.stringify(body)).not.toContain("남의 오늘");
   });

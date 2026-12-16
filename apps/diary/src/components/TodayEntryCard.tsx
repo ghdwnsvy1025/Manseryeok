@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { moodTone } from "@/lib/entry";
 import { CelebrateOnMount } from "@/components/CelebrateOnMount";
+import type { TermProgress } from "@/lib/stats/jeolgi";
 
 interface Props {
   entry: { happiness: number; moods: string[]; note: string | null };
@@ -13,8 +14,10 @@ interface Props {
   sameGanjiTimes: number;
   /** 지금까지 만난 카드 수(기록이 있는 간지 수, 60장 중) */
   metCards: number;
-  /** 연속 기록 일수 */
+  /** 연속 기록 일수 — term이 없을 때(옛 토스 서버)만 칩으로 */
   streak: number;
+  /** 명세 70 (2026-12-17 주인 "절기 칸으로 바꾸기"): 오늘이 든 절기의 진척. 있으면 칩이 "대설 ●●●○○" — 연속 날 수는 나 탭 머리에만 */
+  term?: TermProgress | null;
   /** 방금 저장하고 돌아왔는지 — "저장했어요" 줄이 150ms 늦게 나타난다 */
   justSaved: boolean;
   /** 카드 맨 아래에 붙는 한 줄 (명세 55 — 어제가 비었을 때 "어제 것도 남기기"). 부모가 그려 넘긴다 */
@@ -29,7 +32,7 @@ const ORDINAL = ["", "첫", "두", "세", "네", "다섯", "여섯", "일곱", "
  * 메모는 괘선 두 줄 사이에 손글씨로 — 없으면 괘선째 생략. (2026-10-31 "오늘 포인트" 줄·"하면 좋아요" 칩은 뺐다)
  * 맨 아래 두 줄 (2026-10-09 Q4 = C, 내일 간지 대신): 카드 획득 / 지표. 모양은 디자이너(.entry-news*).
  */
-export function TodayEntryCard({ entry, today, ganjiKo, sameGanjiTimes, metCards, streak, justSaved, below }: Props) {
+export function TodayEntryCard({ entry, today, ganjiKo, sameGanjiTimes, metCards, streak, term = null, justSaved, below }: Props) {
   const nth = sameGanjiTimes <= 10 ? `${ORDINAL[sameGanjiTimes]} 번째` : `${sameGanjiTimes}번째`;
   const cardLine = sameGanjiTimes <= 1 ? `${ganjiKo} 카드를 처음 만났어요` : `${ganjiKo} 카드에 ${nth} 도장을 찍었어요`;
   return (
@@ -87,11 +90,25 @@ export function TodayEntryCard({ entry, today, ganjiKo, sameGanjiTimes, metCards
           </div>
         </dl>
         <ul className="entry-news__chips" aria-label="지표">
-          <li className="chip" data-milestone={[7, 30, 100].includes(streak) ? "" : undefined}>
-            연속 {streak}일
-            {/* v3.20 보상 순간: 연속 7·30·100일 */}
-            {justSaved && [7, 30, 100].includes(streak) && <CelebrateOnMount id={`streak:${today}:${streak}`} delay={1300} />}
-          </li>
+          {term ? (
+            // 명세 70: 절기 다섯 칸 — 이어서 쓸 필요 없이 이 절기 안 아무 날이나 다섯 날. 모양은 디자이너(.term-chip)
+            <li className="chip term-chip" data-done={term.done ? "" : undefined} aria-label={term.done ? `${term.name} 도장을 받았어요` : `${term.name} 다섯 날 중 ${Math.min(term.count, term.need)}날`}>
+              <span className="term-chip__name" aria-hidden>
+                {term.name}
+              </span>
+              <span className="term-chip__dots" aria-hidden>
+                {Array.from({ length: term.need }, (_, i) => (
+                  <span key={i} data-on={i < term.count ? "" : undefined} />
+                ))}
+              </span>
+            </li>
+          ) : (
+            <li className="chip" data-milestone={[7, 30, 100].includes(streak) ? "" : undefined}>
+              연속 {streak}일
+              {/* v3.20 보상 순간: 연속 7·30·100일 */}
+              {justSaved && [7, 30, 100].includes(streak) && <CelebrateOnMount id={`streak:${today}:${streak}`} delay={1300} />}
+            </li>
+          )}
         </ul>
       </div>
       {below}

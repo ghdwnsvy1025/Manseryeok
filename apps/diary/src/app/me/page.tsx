@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import type { Element } from "@saju/engine";
 import { getUser } from "@/lib/supabase/server";
 import { GanjiGrid } from "@/components/GanjiGrid";
+import { TermStamps } from "@/components/TermStamps";
+import { termBoardOf, termProgressOf } from "@/lib/stats/jeolgi";
 import { BurstPreload } from "@/components/BurstPreload";
 import { BurstLanding } from "@/components/BurstHost";
 import { Booting } from "@/components/Booting";
@@ -10,7 +12,7 @@ import { characterOf, characterOfGanji } from "@/lib/character";
 import { StatsSummary } from "@/components/StatsSummary";
 import { stateByGlyph } from "@/lib/stats/states";
 import { TrackOnMount } from "@/components/track/TrackOnMount";
-import { birthProfileOf, countEntries, getEntry, getSajuProfile, listEntries, listEntriesInMonth, listEntriesForStats, listFortuneScores, listFortuneVotes, readFortuneHeadline } from "@/lib/db";
+import { birthProfileOf, countEntries, getEntry, getSajuProfile, listEntries, listEntriesInMonth, listEntriesForStats, listFortuneScores, listFortuneVotes } from "@/lib/db";
 import { sajuChart } from "@/lib/saju/chart";
 import { paidReadingOpen } from "@/lib/sajucow";
 import { SajuChartPanel } from "@/components/SajuChartPanel";
@@ -60,7 +62,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
   const calYm = resolveMonth(dParam ? dParam.slice(0, 7) : m, today);
   // 2026-10-24: 저장하면 쓰기 폼이 여기로 온다 (/me?d=날짜&saved=날짜&at=시각, actions.ts). 팡은 저장한 날의 기록으로 — 오늘 화면에서 옮겨 왔다
   const savedDate = saved && parseYmd(saved) && saved <= today ? saved : null;
-  const [profile, total, all, fortuneScores, monthEntries, savedEntry, recent, paidOpen, votes, recordRows, savedMorning] = await Promise.all([
+  const [profile, total, all, fortuneScores, monthEntries, savedEntry, recent, paidOpen, votes, recordRows] = await Promise.all([
     getSajuProfile(supabase, user.id),
     countEntries(supabase, user.id),
     listEntriesForStats(supabase, user.id),
@@ -75,8 +77,6 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
     listFortuneVotes(supabase, user.id),
     // 명세 50 (2026-11-20): 날짜 낱장의 "전체 보기" 목록과, 달력에 없는 달의 날짜 낱장(가장 행복했던 날 등)에 쓴다. 최근 400개
     listEntries(supabase, user.id, 400),
-    // 명세 65 (2026-12-15): 저장 팡의 "아침 운세" 한 줄 — 그날 운세 캐시의 headline (없으면 null, 새로 만들지 않는다)
-    savedDate ? readFortuneHeadline(supabase, user.id, savedDate) : Promise.resolve(null),
   ]);
   // 생년월일이 없으면 먼저 받는다 (로그인 사용자와 같은 규칙)
   if (!profile) redirect("/onboarding?next=/me");
@@ -148,6 +148,8 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
   const unlock = nextUnlock({ days: all.length, votes: votes.length, months: yearSeries.filter((p) => p.happiness !== null).length });
   const accuracy = fortuneAccuracy(votes);
   const cells = ganjiGrid(all);
+  // 명세 70: 절기 도장 — 기록한 날들(지난 날을 나중에 채운 것도)
+  const entryDates = all.map((e) => e.entry_date);
   // 2026-10-31: 내 사주는 요약 카드, 누르면 그 아래에 만세력이 펼쳐진다 (SajuChartPanel)
   const chart = sajuChart(profile.pillars, birthProfileOf(profile), today);
   // v3.10: 오늘 화면에서 뺀 "기록 N일째"를 여기로. 60칸 중 채운 칸 = 기록이 1건 이상인 간지 수
@@ -171,7 +173,12 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
       {burstEntry && savedDate && (
         <BurstLanding
           base={{ date: savedDate, ganjiKo: burstGanji.ko, ganjiHanja: burstGanji.hanja, cardSrc: burstCharacter.cardSrc, happiness: burstEntry.happiness, when: burstWhen }}
-          extra={{ morning: savedMorning, unlockLeft: INSIGHT_UNLOCK_DAYS - all.length, recentHappiness, row: rowProgressOf(cells, burstEntry.day_ganji_index, savedDate) }}
+          extra={{
+            unlockLeft: INSIGHT_UNLOCK_DAYS - all.length,
+            recentHappiness,
+            row: rowProgressOf(cells, burstEntry.day_ganji_index, savedDate),
+            term: termProgressOf(entryDates, savedDate),
+          }}
           signature={`${savedDate}|${at ?? ""}|${burstEntry.happiness}|${burstEntry.moods.join(",")}|${burstEntry.note ?? ""}|${burstEntry.promise ?? ""}`}
         />
       )}
@@ -242,7 +249,11 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
           </nav>
         </div>
         {isCal ? (
-          <MonthCalendar cal={calMonth} days={calDays} today={today} forecast={forecastMarks} hasRecords={records.length > 0} />
+          <>
+            <MonthCalendar cal={calMonth} days={calDays} today={today} forecast={forecastMarks} hasRecords={records.length > 0} />
+            {/* 명세 70: 절기 도장판 — 달력 아래, 사주의 해 24칸 */}
+            <TermStamps board={termBoardOf(entryDates, today)} />
+          </>
         ) : (
           <>
             {/* 명세 47: 모은 카드 수는 머리에서 격자 보기 머리로 */}

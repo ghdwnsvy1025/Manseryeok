@@ -243,7 +243,6 @@ describe("GET /api/toss/me", () => {
       happiness: 9,
       recentHappiness: [6, 4],
       signatureTail: "9|기쁨,평온|좋은 날|",
-      morning: null,
       unlockLeft: 4,
       row: {
         row: rowStart / 10,
@@ -254,16 +253,14 @@ describe("GET /api/toss/me", () => {
         from: addDays(TODAY, -(g.index % 10)),
         to: addDays(TODAY, 9 - (g.index % 10)),
       },
+      // 명세 70: 저장한 날이 든 절기(소설 11/22 ~ 12/6)에 쓴 날 — 세 기록 모두
+      term: { name: "소설", from: "2026-11-22", to: "2026-12-06", count: 3, need: 5, done: false, justDone: false },
     });
-    // 명세 65: 그날 운세 캐시가 있으면 headline이 실린다 — 남의 운세는 안 실린다, headline 없는 옛 캐시는 null
-    db.rowsOf("night_fortunes").push(
-      { user_id: B, fortune_date: TODAY, score: 2, content: { headline: "남의 운세" } },
-      { user_id: A, fortune_date: "2026-12-01", score: 5, content: { band: "무난" } },
-    );
-    expect(((await getMe(`?saved=${TODAY}`)).me as MeView).saved?.morning).toBeNull();
-    db.rowsOf("night_fortunes").push({ user_id: A, fortune_date: TODAY, score: 7, content: { headline: "  말이 부드럽게 나오는 날이에요 " } });
-    expect(((await getMe(`?saved=${TODAY}`)).me as MeView).saved?.morning).toBe("말이 부드럽게 나오는 날이에요");
-    expect(((await getMe("?saved=2026-12-01")).me as MeView).saved?.morning).toBeNull();
+    // 명세 70: 절기 도장판 — 사주의 해 2026(병오) 24칸, 오늘이 든 칸은 소설
+    expect(v.terms).toMatchObject({ year: 2026, yearKo: "병오", done: 0 });
+    expect(v.terms?.cells.find((c) => c.now)).toMatchObject({ name: "소설", count: 3, done: false });
+    // 2026-12-17 주인: 팡의 "오늘 운세" 한 줄(명세 65)은 뺐다 — 서버도 더 싣지 않는다
+    expect(((await getMe(`?saved=${TODAY}`)).me as MeView).saved).not.toHaveProperty("morning");
     expect(((await getMe("?saved=2026-12-01")).me as MeView).saved).toMatchObject({ when: "어제", whenKind: "yesterday", recentHappiness: [9, 4] });
     expect(((await getMe("?saved=2026-11-30")).me as MeView).saved).toMatchObject({ when: "11월 30일", whenKind: "past" });
     // 남의 기록만 있는 날 · 앞날 · 엉터리

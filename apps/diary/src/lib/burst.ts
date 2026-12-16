@@ -5,13 +5,14 @@
  * 이제는
  *   ① 쓰기 폼(EntryForm)이 "저장하기"를 누르는 순간 openSaveBurst — 그날 카드 · 행복도 도장은 폼이 이미 안다.
  *   ② 팡은 화면 밖 BurstHost(웹 app/layout.tsx · 토스 App.tsx)가 그린다 — 쓰기에서 나로 넘어가도 그대로 떠 있다.
- *   ③ 나 화면이 서버 답을 받으면 BurstLanding이 landSaveBurst로 늦은 줄(그날 운세 · "N일 더 쓰면" · 지난 도장)을 채운다.
+ *   ③ 나 화면이 서버 답을 받으면 BurstLanding이 landSaveBurst로 늦은 줄("N일 더 쓰면" · 도장판 줄 · 절기 도장)을 채운다.
  *      방금 연 팡이 없으면(나 화면을 새로 열었거나 모듈이 새로 읽혔다) 그때 연다 — 같은 저장은 한 번만(sessionStorage 열쇠).
  *   ④ 저장이 실패하면 폼이 dropSaveBurst로 거둔다. "확인"은 closeSaveBurst — 나 화면은 닫힌 것을 보고 주소 꼬리를 떼고 달력으로 내려간다.
  * React를 가져오지 않는다(서버 화면도 relativeDayWord 같은 것을 쓰려면 이 파일 대신 lib/time.ts를 본다).
  */
 
 import type { RowProgress } from "./stats/ganji";
+import type { TermProgress } from "./stats/jeolgi";
 
 export interface BurstBase {
   /** 저장한 날 YYYY-MM-DD */
@@ -26,11 +27,12 @@ export interface BurstBase {
 
 /** 서버 답이 와야 아는 것 */
 export interface BurstExtra {
-  morning: string | null;
   unlockLeft: number;
   recentHappiness: number[];
   /** 명세 69: 저장한 날이 든 도장판 줄의 진척(lib/stats/ganji.ts rowProgressOf). 옛 토스 서버면 null */
   row: RowProgress | null;
+  /** 명세 70: 저장한 날이 든 절기의 진척(lib/stats/jeolgi.ts termProgressOf). 옛 토스 서버면 null */
+  term: TermProgress | null;
 }
 
 export interface BurstState {
@@ -44,6 +46,8 @@ export interface BurstState {
   closed: boolean;
   /** 명세 69: 이 저장으로 줄이 다 찼고, 이 기기에서 그 줄 · 그날을 처음 축하한다(같은 날을 고쳐 다시 저장하면 false) */
   celebrateRow: boolean;
+  /** 명세 70: 이 저장으로 그 절기의 다섯째 날이 찼고, 이 기기에서 그 절기를 처음 축하한다 */
+  celebrateTerm: boolean;
 }
 
 /** 폼이 연 팡과 나 화면의 서버 답을 같은 저장으로 보는 시간. 저장 왕복은 대개 몇 초 */
@@ -85,26 +89,31 @@ function markSeen(key: string): void {
   }
 }
 
-/** 명세 69: 줄이 다 찬 축하는 그 줄 · 그날에 한 번만(이 기기 localStorage). 처음이면 true */
-const rowKey = (row: number, date: string) => `saju-row-done:${row}:${date}`;
-function claimRow(row: number, date: string): boolean {
+/** 이 기기에서 그 열쇠의 축하가 처음이면 true (localStorage). 저장소를 못 쓰면 늘 true */
+function claimOnce(key: string): boolean {
   try {
-    if (localStorage.getItem(rowKey(row, date)) !== null) return false;
-    localStorage.setItem(rowKey(row, date), "1");
+    if (localStorage.getItem(key) !== null) return false;
+    localStorage.setItem(key, "1");
     return true;
   } catch {
     return true;
   }
 }
+/** 명세 69: 줄이 다 찬 축하는 그 줄 · 그날에 한 번만 */
 function celebrates(base: BurstBase, extra: BurstExtra | null): boolean {
   const row = extra?.row;
-  return Boolean(row?.justFilled) && claimRow(row!.row, base.date);
+  return Boolean(row?.justFilled) && claimOnce(`saju-row-done:${row!.row}:${base.date}`);
+}
+/** 명세 70: 절기 도장 축하는 그 절기에 한 번만(열쇠 = 절기 첫날) */
+function celebratesTerm(extra: BurstExtra | null): boolean {
+  const term = extra?.term;
+  return Boolean(term?.justDone) && claimOnce(`saju-term-done:${term!.from}`);
 }
 
 /** ① 쓰기 폼: 저장을 누르는 순간. 돌려준 번호로 실패 때 거둔다 */
 export function openSaveBurst(base: BurstBase): number {
   const id = ++seq;
-  set({ id, at: Date.now(), base, extra: null, closed: false, celebrateRow: false });
+  set({ id, at: Date.now(), base, extra: null, closed: false, celebrateRow: false, celebrateTerm: false });
   return id;
 }
 
@@ -127,12 +136,12 @@ export function landSaveBurst(base: BurstBase, extra: BurstExtra, key: string): 
   if (s && s.base.date === base.date && Date.now() - s.at < LAND_WINDOW_MS) {
     markSeen(key);
     // 답이 오기 전에 닫았으면 축하를 쓰지 않는다(그 줄 · 그날의 한 번을 남겨 둔다)
-    if (!s.extra) set({ ...s, extra, celebrateRow: !s.closed && celebrates(s.base, extra) });
+    if (!s.extra) set({ ...s, extra, celebrateRow: !s.closed && celebrates(s.base, extra), celebrateTerm: !s.closed && celebratesTerm(extra) });
     return;
   }
   if (seen(key)) return;
   markSeen(key);
-  set({ id: ++seq, at: Date.now(), base, extra, closed: false, celebrateRow: celebrates(base, extra) });
+  set({ id: ++seq, at: Date.now(), base, extra, closed: false, celebrateRow: celebrates(base, extra), celebrateTerm: celebratesTerm(extra) });
 }
 
 /** 시험용: 가게를 비운다 */

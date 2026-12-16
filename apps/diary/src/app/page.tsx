@@ -41,6 +41,7 @@ function HanjaByElement({ hanja, label }: { hanja: string; label: string }) {
 }
 import { shouldShowLinkPrompt } from "@/lib/linkPrompt";
 import { streakOf } from "@/lib/stats/extra";
+import { termProgressOf } from "@/lib/stats/jeolgi";
 import { nightCarryDate } from "@/lib/writeNav";
 import { addDays, formatKoreanDate, hourKST, todayKST } from "@/lib/time";
 
@@ -143,6 +144,8 @@ export default async function TodayPage() {
       sameGanjiTimes={sameGanjiTimes}
       metCards={metCards}
       streak={streak.current}
+      // 명세 70: 칩은 절기 다섯 칸(토스 today.ts와 같은 함수)
+      term={termProgressOf(entries.map((e) => e.entry_date), today)}
       justSaved={false}
       // 명세 55: 오늘은 썼는데 어제가 비었으면 카드 맨 아래 한 줄(나무라지 않는다 — 지금 채울 수 있다는 것만)
       below={

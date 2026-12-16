@@ -13,6 +13,7 @@ import { sajuChart } from "../saju/chart";
 import { bestWorstDays, fortuneAccuracy, growingSeries, habitOf, happinessSeries, monthlySeries, moodTop, nextUnlock, streakOf, type PickedDay } from "../stats/extra";
 import { forecastWindow, type ForecastDay } from "../stats/forecast";
 import { byBranch, byElement, byStem, ganjiGrid, highlights, rowProgressOf } from "../stats/ganji";
+import { termBoardOf, termProgressOf } from "../stats/jeolgi";
 import { forecastVersus, happyWhen, INSIGHT_UNLOCK_DAYS } from "../stats/insight";
 import { stateByGlyph } from "../stats/states";
 import { addDays, formatKoreanDate, parseYmd, relativeDayWord } from "../time";
@@ -50,8 +51,6 @@ export interface MeViewInput extends MeQuery {
   monthEntries: EntryRow[];
   /** savedDate가 있으면 getEntry(savedDate), 없으면 null */
   savedEntry: EntryRow | null;
-  /** 명세 65: savedDate가 있으면 그날 운세 캐시의 headline(readFortuneHeadline), 없으면 null */
-  savedMorning?: string | null;
   /** savedDate가 있으면 listEntries(8), 없으면 [] */
   recent: EntryRow[];
   /** listFortuneVotes */
@@ -64,7 +63,7 @@ const strip = (label: string): string => label.replace(/\s*\S+요일$/, "");
 const dayEntryOf = (e: EntryRow): MeDayEntry => ({ happiness: e.happiness, moods: e.moods, note: e.note, areas: e.areas ?? null, states: e.states ?? null, tomorrowNote: e.tomorrow_note ?? null });
 
 export function meViewOf(input: MeViewInput): MeView {
-  const { today, profile, all, fortuneScores, monthEntries, savedEntry, recent, votes, recordRows, calYm, savedDate, savedMorning = null } = input;
+  const { today, profile, all, fortuneScores, monthEntries, savedEntry, recent, votes, recordRows, calYm, savedDate } = input;
 
   // 달력: 그 달 기록을 한 번에 받아 날짜 낱장을 화면에서 바로 그린다
   const calMonth = buildMonth(calYm, all, today);
@@ -95,6 +94,8 @@ export function meViewOf(input: MeViewInput): MeView {
   const series = growingSeries(happinessSeries(all, fortuneScores, today, 30));
   const yearSeries = growingSeries(monthlySeries(all, fortuneScores, today, 12));
   const cells = ganjiGrid(all);
+  // 명세 70: 절기 도장 — 기록한 날들(지난 날을 나중에 채운 것도)
+  const dates = all.map((e) => e.entry_date);
 
   // 팡 재료: 저장한 날의 일진 카드 + 그날 행복도 도장 + 지난 도장(최근 7개, 그날 제외)
   let saved: MeSaved | null = null;
@@ -111,9 +112,9 @@ export function meViewOf(input: MeViewInput): MeView {
       happiness: savedEntry.happiness,
       recentHappiness: recent.filter((e) => e.entry_date !== savedDate).slice(0, 7).map((e) => e.happiness),
       signatureTail: `${savedEntry.happiness}|${savedEntry.moods.join(",")}|${savedEntry.note ?? ""}|${savedEntry.promise ?? ""}`,
-      morning: savedMorning,
       unlockLeft: INSIGHT_UNLOCK_DAYS - all.length,
       row: rowProgressOf(cells, savedEntry.day_ganji_index, savedDate),
+      term: termProgressOf(dates, savedDate),
     };
   }
 
@@ -125,6 +126,7 @@ export function meViewOf(input: MeViewInput): MeView {
     forecast: { best: window30.best.map(toForecast), worst: window30.worst.map(toForecast), marks },
     calendar: { month: calMonth, days: calDays },
     grid: { cells, todayIndex: dayGanji(today).index, filled: cells.filter((c) => c.n > 0).length },
+    terms: termBoardOf(dates, today),
     stats: {
       highlights: highlights(all),
       fitPercent: fitPercent(all.length),

@@ -1034,45 +1034,9 @@ details[open] > .fortune-body {
   animation: saved-in 300ms ease-out 450ms both;
 }
 
-/* ── v3.65 저장 팡: 그날 운세 한 줄 + 첫 주 안내 (명세 65, 2026-12-15) ─────────────────────────────
-   둘 다 .burst-text 안, 설명 줄(.burst-caption) 아래 — 같은 saved-in 전환으로 함께 나타난다(새 keyframe 없음).
-   운세 줄: 위에 짧은 붓 괘선 한 줄(키트 divider, .rule과 같은 재료 · 폭 56px)이 "내 하루"와 "그날 운세"를 한 단계 떼어 놓는다.
-   머리 13px muted, 본문 송명 18px 먹(아침 운세 카드 제목 .fortune-headline과 같은 목소리 — 큰 글 22px보다 한 단계 작게. 보통 한두 줄, 40자를 꽉 채운 날만 세 줄 — 말줄임으로 자르지 않는다). 견주는 기호 · 단계 말 · 금색 없음.
-   첫 주 안내: 13px muted 한 줄. 운세 줄이 없는 날에도 같은 간격으로 설명 줄 아래에 붙는다 */
-.burst-morning {
-  display: block;
-  margin-top: 12px;
-  word-break: keep-all;
-}
-.burst-morning::before {
-  content: "";
-  display: block;
-  width: 56px;
-  height: 6px;
-  margin: 0 auto 10px;
-  background: url("/ui/divider-clean.png") center / 100% 100% no-repeat;
-  opacity: 0.85;
-}
-.burst-morning__label {
-  display: block;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--color-muted);
-}
-.burst-morning__text {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  line-clamp: 3;
-  overflow: hidden;
-  margin-top: 2px;
-  font-family: var(--font-serif);
-  font-size: 18px;
-  line-height: 1.4;
-  color: var(--color-ink);
-  overflow-wrap: anywhere;
-  text-wrap: balance;
-}
+/* ── v3.65 저장 팡: 첫 주 안내 (명세 65, 2026-12-15) ─────────────────────────────
+   .burst-text 안, 설명 줄(.burst-caption) 아래 — 같은 saved-in 전환으로 함께 나타난다(새 keyframe 없음). 13px muted 한 줄.
+   (그날 운세 한 줄의 규칙은 명세 70에서 마크업과 함께 지웠다 — 오늘 탭 운세 카드 제목과 겹쳤다. 그 자리는 절기 도장을 받은 날의 .burst-term, 맨 아래 "명세 70" 블록) */
 .burst-unlock {
   display: block;
   margin-top: 10px;
@@ -2705,7 +2669,7 @@ a[aria-current="page"] > .nav-label::after {
 
 /* 4. 카드 무게: 보조 카드는 이중선 + 귀퉁이 장식 대신 녹갈 한 줄. 한지 결은 그대로, 주인공 운세 카드(card-gold)만 무겁다 */
 .card-light {
-  border: 1px solid color-mix(in srgb, var(--color-frame) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-frame) 75%, transparent);
   border-image: none;
   border-radius: 2px;
 }
@@ -2998,7 +2962,7 @@ a[aria-current="page"] > .nav-label::after {
 }
 /* v3.21의 .more-stats { border-block: 0 }(틀 없는 줄)을 되돌려 card-light 한 줄 틀을 사방에 */
 .more-stats.card-light {
-  border: 1px solid color-mix(in srgb, var(--color-frame) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-frame) 75%, transparent);
 }
 /* 자세한 통계 summary: 한 줄 전체가 손가락 자리. 띠지는 글자 칸(1열)만, 꺾쇠는 오른쪽 끝(3열) — 내 사주 summary와 같은 자리 */
 .more-stats > .more-stats__summary.tap {
@@ -8002,7 +7966,7 @@ dialog.sheet::backdrop {
   grid-template-columns: minmax(0, 1fr);
 }
 .day-cell {
-  border: 1px solid color-mix(in srgb, var(--color-frame) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-frame) 75%, transparent);
   border-radius: 2px;
   background: var(--color-paper-2) url("/ui/card-paper.webp") center / 512px 512px;
   transition: transform 120ms ease-out;
@@ -8312,7 +8276,7 @@ dialog.sheet::backdrop {
   align-items: center;
   height: 24px;
   padding: 0 8px;
-  border: 1px solid color-mix(in srgb, var(--color-frame) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-frame) 75%, transparent);
   border-radius: 2px;
   font-size: 13px;
   line-height: 1;
@@ -9301,7 +9265,7 @@ button.bars__col:active .bars__track {
   gap: 5px;
   height: 28px;
   padding: 0 9px;
-  border: 1px solid color-mix(in srgb, var(--color-frame) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-frame) 75%, transparent);
   border-radius: 2px;
   font-size: 13px;
   line-height: 1;
@@ -9699,7 +9663,7 @@ input:focus-visible + .axis-seg__cell {
   top: 12px;
   height: 30px;
   padding: 0 10px;
-  border: 1px solid color-mix(in srgb, var(--color-frame) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-frame) 75%, transparent);
   border-image: none;
   border-radius: 6px;
 }
@@ -9731,7 +9695,7 @@ input:focus-visible + .axis-seg__cell {
 .axis-seg {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border: 1px solid color-mix(in srgb, var(--color-frame) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-frame) 75%, transparent);
   border-radius: 6px;
   overflow: hidden;
 }
@@ -9808,7 +9772,7 @@ input:checked + .axis-seg__cell {
 .pick {
   min-height: 44px;
   padding: 3px 6px;
-  border: 1px solid color-mix(in srgb, var(--color-frame) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-frame) 75%, transparent);
   border-radius: 6px;
 }
 .pick--small {
@@ -10894,20 +10858,16 @@ main > form > .card-frame > p.text-\[13px\] > a {
 }
 
 /* ── 명세 68: 저장 팡 — 기다리는 자리와 늦은 줄 (추가만. 팡의 기존 모양은 그대로) ──
-   팡은 "저장하기"를 누르는 순간 뜨고, 그날 운세 줄(.burst-morning) · 첫 주 안내(.burst-unlock) · 지난 도장 점(.burst-past)은 서버 답 뒤에 생긴다.
-   기능 쪽이 기다리는 동안 오버레이에 data-waiting, 늦게 생긴 줄 · 점에 data-late를 붙인다.
-   1. 기다리는 자리: 글 묶음 끝에 빈 자리(::after)를 잡아 "확인"이 밀리지 않게 — 운세 줄 86px(괘선 + 머리 + 제목 한 줄 반 — 한 줄인 날과 두 줄인 날의 가운데)
-      + 안내 줄의 반 14px(안내 줄 28px은 첫 주에만 온다 — 오는 날과 안 오는 날의 가운데). 지난 도장 점의 자리는 카드 아래 22px.
-      무엇이 오든 "확인"은 13.5px 안에서만 움직인다(묶음이 화면 가운데 정렬이라 높이 차의 반만 움직인다. 자리를 안 잡으면 최대 63px).
-   2. 늦은 줄 · 점: 200ms 투명도 + 위로 4px(글과 같은 saved-in, 늦춤 없음). 줄이 온 만큼의 자리는 그 순간 바로 비워 준다(자리 = 줄).
-   3. 오지 않은 줄(운세 안 본 날 · 기록 7일 넘음 · 첫 기록)의 자리는 200ms에 걸쳐 줄어든다.
+   팡은 "저장하기"를 누르는 순간 뜨고, 첫 주 안내(.burst-unlock) · 줄 진척(.burst-row) · 절기 도장(.burst-term, 받은 날만)은 서버 답 뒤에 생긴다.
+   기능 쪽이 기다리는 동안 오버레이에 data-waiting, 늦게 생긴 줄에 data-late를 붙인다.
+   1. 기다리는 자리: 글 묶음 끝에 빈 자리(::after)를 잡아 "확인"이 밀리지 않게 — 안내 줄의 반 14px(안내 줄 28px은 첫 주에만 온다 — 오는 날과 안 오는 날의 가운데).
+      명세 70: 운세 줄 몫 86px은 운세 줄과 함께 지웠다 — 보통 날 "확인"은 7px 안에서만 움직인다(묶음이 화면 가운데 정렬이라 높이 차의 반).
+      절기 도장은 보름에 한 번 받는 날에만 오므로 자리를 잡지 않는다(잡으면 나머지 날마다 빈 자리가 줄어드느라 "확인"이 움직인다).
+   2. 늦은 줄: 200ms 투명도 + 위로 4px(글과 같은 saved-in, 늦춤 없음). 줄이 온 만큼의 자리는 그 순간 바로 비워 준다(자리 = 줄).
+   3. 오지 않은 줄(기록 7일 넘음)의 자리는 200ms에 걸쳐 줄어든다.
    reduced-motion이면 셋 다 바로 */
 .burst-text {
-  --burst-hold-m: 86px;
   --burst-hold-u: 14px;
-}
-.burst-text:has(.burst-morning) {
-  --burst-hold-m: 0px;
 }
 .burst-text:has(.burst-unlock) {
   --burst-hold-u: 0px;
@@ -10919,7 +10879,7 @@ main > form > .card-frame > p.text-\[13px\] > a {
   transition: height 200ms ease-out; /* 아무 줄도 오지 않은 날: 잡아 둔 자리 전부가 줄어든다 */
 }
 .burst-overlay[data-waiting] .burst-text::after {
-  height: calc(var(--burst-hold-m) + var(--burst-hold-u));
+  height: var(--burst-hold-u);
   transition: none;
 }
 /* 줄이 하나라도 온 날: 온 줄의 자리는 바로 비우고, 오지 않은 줄의 자리만 줄어든다 */
@@ -10929,7 +10889,7 @@ main > form > .card-frame > p.text-\[13px\] > a {
 }
 @keyframes burst-hold-out {
   from {
-    height: calc(var(--burst-hold-m) + var(--burst-hold-u));
+    height: var(--burst-hold-u);
   }
   to {
     height: 0;
@@ -10945,7 +10905,7 @@ main > form > .card-frame > p.text-\[13px\] > a {
 .burst-overlay .burst-card:has(~ .burst-row) {
   transition: none;
 }
-.burst-morning[data-late],
+.burst-term[data-late],
 .burst-unlock[data-late],
 .burst-row[data-late] {
   animation: saved-in 200ms ease-out both;
@@ -10953,7 +10913,7 @@ main > form > .card-frame > p.text-\[13px\] > a {
 @media (prefers-reduced-motion: reduce) {
   .burst-overlay .burst-text::after,
   .burst-overlay:not([data-waiting]) .burst-text:has([data-late])::after,
-  .burst-morning[data-late],
+  .burst-term[data-late],
   .burst-unlock[data-late],
   .burst-row[data-late] {
     animation: none;
@@ -11103,4 +11063,201 @@ main > form > .card-frame > p.text-\[13px\] > a {
   .burst-row__cell[data-just]::after {
     animation: none;
   }
+}
+
+/* ── v3.71 명세 70: 절기 도장 — 보름마다 다섯 날 ──────────────────────────────────────────────
+   절기(약 보름) 안에서 아무 날이나 다섯 날 쓰면 그 절기 이름 인장을 받는다. 세 곳(오늘 기록 카드 칩 · 저장 팡 · 나 탭 절기 도장판)이 같은 말을 쓴다:
+   · 다섯 칸 점: 쓴 날 = 먹 도장(키트 stamp-inked-ink — 팡 줄 진척의 모은 칸과 같은 그림), 아직 = 빈 도장 자리(녹갈 빈 점).
+   · 받은 절기 = **이름 인장**: 송명 두 글자를 60갑자 인장(키트 seal-collected)의 바깥 테가 두른다 — 인주색 테 + 인주 글자색(el-fire-ink, 한지 위 5.5:1).
+     테는 seal-collected 알파에서 안쪽 무늬를 뺀 것(mask-composite) — 명세 69의 줄 끝 인장과 같은 그림의 같은 가장자리. 면은 없다(금빛 면은 "확인" 하나).
+     마스크 빼기를 못 하는 브라우저는 같은 자리의 1.5px 인주 선.
+   빨강은 받은 인장에만 — 못 받은 절기 · 빈 칸에는 색도 표시도 없다. 움직임은 팡의 인장 한 번(row-stamp-in)뿐. 새 그림 · 새 토큰 · 새 keyframe 없음 */
+.term-chip[data-done] .term-chip__name,
+.term-board__cell[data-done] .term-board__name,
+.burst-term__seal {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--color-seal);
+  border-radius: 2px;
+  font-family: var(--font-serif);
+  line-height: 1;
+  color: var(--color-el-fire-ink);
+  opacity: 1;
+  white-space: nowrap;
+}
+@supports (mask-composite: subtract) or (-webkit-mask-composite: source-out) {
+  .term-chip[data-done] .term-chip__name,
+  .term-board__cell[data-done] .term-board__name,
+  .burst-term__seal {
+    border-color: transparent;
+  }
+  .term-chip[data-done] .term-chip__name::before,
+  .term-board__cell[data-done] .term-board__name::before,
+  .burst-term__seal::before {
+    content: "";
+    position: absolute;
+    inset: -1.5px;
+    background: var(--color-seal);
+    /* 인장 그림에서 가운데 80%(안쪽 무늬 — 바깥 테는 그림 폭의 8%)를 뺀다 → 바깥 테만 남는다 */
+    -webkit-mask:
+      url("/ui/seal-collected-clean.png") center / 100% 100% no-repeat,
+      linear-gradient(#000 0 0) center / 80% 80% no-repeat;
+    mask:
+      url("/ui/seal-collected-clean.png") center / 100% 100% no-repeat,
+      linear-gradient(#000 0 0) center / 80% 80% no-repeat;
+    -webkit-mask-composite: source-out;
+    mask-composite: subtract;
+  }
+}
+
+/* 다섯 칸 점(칩 · 판의 지금 칸) */
+.term-chip__dots,
+.term-board__dots {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dot-gap);
+}
+.term-chip__dots > span,
+.term-board__dots > span {
+  box-sizing: border-box;
+  width: var(--dot);
+  height: var(--dot);
+  border: 1px solid color-mix(in srgb, var(--color-frame) 75%, transparent);
+  border-radius: 50%;
+}
+.term-chip__dots > span[data-on],
+.term-board__dots > span[data-on] {
+  border: 0;
+  background: url("/ui/stamp-inked-ink-clean.png") center / contain no-repeat;
+}
+
+/* 1. 오늘 기록 카드 칩: "대설 ● ● ● ○ ○" — 칩 틀(28px 알약)은 .chip 그대로. 다 찬 절기는 이름이 인장 테(20px) 안으로 */
+.term-chip {
+  gap: 8px;
+}
+.term-chip__dots {
+  --dot: 12px;
+  --dot-gap: 4px;
+}
+.term-chip[data-done] {
+  padding-left: 5px;
+}
+.term-chip[data-done] .term-chip__name {
+  height: 20px;
+  padding: 0 4px;
+  font-size: 13px;
+}
+
+/* 2. 저장 팡: 다섯째 날을 채운 저장에만 — 인장이 한 번 꾹(줄 진척의 방금 칸과 같은 row-stamp-in), 아래 15px 굵게 한 줄(줄 축하 글과 같은 꼴).
+      높이 12 + 38 + 6 + 20 = 76px */
+.burst-term {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 12px;
+}
+.burst-term__seal {
+  height: 38px;
+  padding: 0 9px;
+  font-size: 22px;
+  animation: row-stamp-in 160ms ease-out 480ms both;
+}
+.burst-term[data-late] .burst-term__seal {
+  animation-delay: 200ms;
+}
+.burst-term__text {
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+  color: var(--color-ink);
+  word-break: keep-all;
+}
+/* 금빛 가루(팡의 조각 그대로, 한 번): 인장이 눌린 뒤 인장에서 퍼진다. 같은 저장으로 줄도 다 찼으면 줄 쪽 가루만 뿌린다(SaveBurst) */
+.burst-term > .burst-bit {
+  top: 31px;
+  opacity: 0;
+  animation-delay: 620ms;
+  animation-fill-mode: forwards;
+}
+.burst-term[data-late] > .burst-bit {
+  animation-delay: 340ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .burst-term__seal {
+    animation: none;
+  }
+}
+
+/* 3. 나 탭 절기 도장판(달력 아래, 한지 위에 바로): 6칸 × 4줄 — 한 줄이 한 계절(봄 · 여름 · 가을 · 겨울).
+      칸 = 빈 도장판 칸(키트 stamp-board-cell-empty — 60갑자 격자 · 첫 기록 사다리의 "찍힐 자리"와 같은 그림) 46px + 이름 송명 15px.
+      받은 칸 = 이름 인장(위), 지금 칸 = 카드 종이 면 + 괘선색 1.5px 테 하나 + 다섯 칸 점 7px, 나머지 = 흐린 이름만(지난 칸 · 앞날 칸을 가르지 않는다) */
+.term-board__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  white-space: nowrap;
+}
+.term-board__title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.term-board__count {
+  font-size: 13px;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+.term-board__cells {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.term-board__cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 46px;
+  background: url("/ui/stamp-board-cell-empty-clean.webp") center / 100% 100% no-repeat;
+  white-space: nowrap;
+}
+.term-board__name {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  line-height: 1;
+  color: var(--color-muted);
+  opacity: 0.8;
+}
+.term-board__cell[data-done] .term-board__name {
+  height: 30px;
+  padding: 0 5px;
+}
+.term-board__cell[data-now] {
+  border-radius: 3px;
+  background: var(--color-paper-2);
+  box-shadow: inset 0 0 0 1.5px var(--color-line);
+}
+.term-board__cell[data-now]:not([data-done]) .term-board__name {
+  color: var(--color-ink);
+  opacity: 1;
+}
+.term-board__dots {
+  --dot: 7px;
+  --dot-gap: 2px;
+}
+.term-board__rule {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-muted);
+  word-break: keep-all;
 }
