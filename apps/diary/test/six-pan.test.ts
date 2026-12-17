@@ -118,9 +118,9 @@ describe("명세 73 오늘 칸 예고 (lib/stats/cue.ts)", () => {
     expect(todayCueOf({ today, todayIndex: ti, entries: all60([ti]).map((i) => idx(i)) })).toEqual({ kind: "board_last", text: "판 마지막 칸" });
   });
 
-  it("이 절기에 네 날을 썼으면 '대설 다섯째 날' (새 카드보다 먼저)", () => {
+  it("절기 다섯째 날 예고는 없다(2026-12-17 절기 도장을 뺐다) — 이 절기에 네 날을 써도 '새 카드'", () => {
     const entries = ["2026-12-07", "2026-12-08", "2026-12-10", "2026-12-12"].map(at);
-    expect(todayCueOf({ today, todayIndex: ti, entries })).toEqual({ kind: "term_fifth", text: "대설 다섯째 날" });
+    expect(todayCueOf({ today, todayIndex: ti, entries })).toEqual({ kind: "new", text: "새 카드" });
   });
 
   it("이미 만난 카드면 'N 번째 도장'", () => {

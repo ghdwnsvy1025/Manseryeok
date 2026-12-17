@@ -14,10 +14,10 @@ import { recallOf } from "../fortune/recall";
 import { gapNotice } from "../gap";
 import { dayGanji } from "../ganji";
 import { streakOf } from "../stats/extra";
+import { dayQuestionOf, lookBackDateOf, lookBackOf } from "../stats/question";
 import { addDays, formatKoreanDate, hourKST, todayKST } from "../time";
 import { nightCarryDate } from "../writeNav";
 import { yearFlowOf } from "../saju/yearFlow";
-import { termProgressOf } from "../stats/jeolgi";
 import { albumRoundOfIndexes } from "../stats/ganji";
 import { todayCueOf } from "../stats/cue";
 import type { FortuneState, TodayResponse } from "./contract";
@@ -69,6 +69,12 @@ export async function buildToday(admin: SupabaseClient, userId: string): Promise
 
   const carry = nightCarryDate(today, hour, entries.some((e) => e.entry_date === yesterday));
   const gap = gapNotice(entries.map((e) => e.entry_date), today, Boolean(carry));
+  // 명세 74: 쉬어도 이어지는 연속(웹 app/page.tsx와 같은 함수)
+  const streak = streakOf(entries, today);
+  // 명세 75: 오늘의 질문 + 60일 전 같은 날의 한 줄(웹 app/page.tsx와 같은 규칙). 그날 한 줄은 화면에만 — 운세 글감에는 안 간다
+  const asks = Boolean(profile) && !carry;
+  const backDate = asks && !entry ? lookBackDateOf(entries, today, ganji.index) : null;
+  const backEntry = backDate ? await getEntry(admin, userId, backDate).catch(() => null) : null;
 
   return {
     today,
@@ -86,14 +92,16 @@ export async function buildToday(admin: SupabaseClient, userId: string): Promise
     news: {
       sameGanjiTimes: entries.filter((e) => e.day_ganji_index === ganji.index).length,
       metCards: new Set(entries.map((e) => e.day_ganji_index)).size,
-      streak: streakOf(entries, today).current,
-      // 명세 70: 칩은 절기 다섯 칸(웹 app/page.tsx와 같은 함수)
-      term: termProgressOf(entries.map((e) => e.entry_date), today),
+      streak: streak.current,
+      rests: streak.rests,
+      // 명세 70 절기 칩은 뺐다(2026-12-17 주인 "절기를 없애줘") — term을 보내지 않으면 4·5·6판 앱도 연속 기록 칩으로 돌아간다
       // 명세 72: 60칸을 다 모은 뒤의 바퀴(웹 app/page.tsx와 같은 함수)
       round: albumRoundOfIndexes(entries.map((e) => e.day_ganji_index)),
     },
     // 명세 73: 오늘 쓰면 무엇이 되나 — 생년월일 전 · 새벽에 어제를 쓰는 때는 없다(웹 app/page.tsx와 같은 규칙. 웹은 생년월일 전이면 첫 화면으로 보낸다)
     cue: !profile || carry ? null : todayCueOf({ today, todayIndex: ganji.index, entries }),
+    question: asks ? dayQuestionOf(ganji.ko, ganji.index) : null,
+    lookBack: lookBackOf(backDate, backEntry?.note, today, ganji.ko),
     // 명세 68: 올해 흐름은 오늘 화면으로 (웹 app/page.tsx와 같은 함수 · 같은 인자)
     yearFlow: profile ? yearFlowOf(profile.pillars, today) : null,
   };

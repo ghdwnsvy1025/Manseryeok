@@ -1,17 +1,16 @@
 // 명세 73 오늘 칸 예고 (2026-12-17 주인 "추천대로" — 6판): 오늘 아직 안 썼으면, 오늘 쓰면 무엇이 되는지 오늘 머리 안 작은 띠지 하나로.
 // 새 카드나 칸을 만들지 않는다. 쓴 뒤에는 없다(팡이 대신 말한다). 웹 app/page.tsx · 토스 lib/toss/today.ts가 같은 함수를 부른다.
-// 고르는 순서: 행사 날 > 판 마지막 칸 > 줄 마지막 칸 > 절기 다섯째 날 > 새 칸 > N번째 도장.
+// 고르는 순서: 행사 날 > 판 마지막 칸 > 줄 마지막 칸 > 새 칸 > N번째 도장. (절기 다섯째 날은 2026-12-17 절기 도장을 빼며 뺐다)
 import { GANJI_60 } from "@saju/engine";
 import { albumRoundOfCounts, ROW_SIZE } from "./ganji";
 import { eventOfDate } from "./events";
-import { TERM_NEED, termProgressOf } from "./jeolgi";
 import { roundWord } from "./round-word";
 
-export type TodayCueKind = "event" | "board_last" | "row_last" | "term_fifth" | "new" | "nth";
+export type TodayCueKind = "event" | "board_last" | "row_last" | "new" | "nth";
 
 export interface TodayCue {
   kind: TodayCueKind;
-  /** 띠지 글 그대로 — "입춘 도장" · "판 마지막 칸" · "줄 마지막 칸" · "대설 다섯째 날" · "새 카드" · "두 바퀴째 새 칸" · "세 번째 도장" */
+  /** 띠지 글 그대로 — "입춘 도장" · "판 마지막 칸" · "줄 마지막 칸" · "새 카드" · "두 바퀴째 새 칸" · "세 번째 도장" */
   text: string;
 }
 
@@ -50,9 +49,6 @@ export function todayCueOf({ today, todayIndex, entries }: CueInput): TodayCue |
     const rowFull = Array.from({ length: ROW_SIZE }, (_, c) => (counts.get(row * ROW_SIZE + c) ?? 0) >= round).every(Boolean);
     if (rowFull) return { kind: "row_last", text: "줄 마지막 칸" };
   }
-
-  const term = termProgressOf(entries.map((e) => e.entry_date), today);
-  if (term.count === TERM_NEED - 1) return { kind: "term_fifth", text: `${term.name} 다섯째 날` };
 
   if (fills) return { kind: "new", text: before.round >= 2 ? `${roundWord(before.round)} 새 칸` : "새 카드" };
   return { kind: "nth", text: `${nthWord(mine)} 도장` };

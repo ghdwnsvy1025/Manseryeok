@@ -3,8 +3,6 @@ import { redirect } from "next/navigation";
 import type { Element } from "@saju/engine";
 import { getUser } from "@/lib/supabase/server";
 import { GanjiGrid } from "@/components/GanjiGrid";
-import { TermStamps } from "@/components/TermStamps";
-import { termBoardOf, termProgressOf } from "@/lib/stats/jeolgi";
 import { BurstPreload } from "@/components/BurstPreload";
 import { BurstLanding } from "@/components/BurstHost";
 import { Booting } from "@/components/Booting";
@@ -181,7 +179,6 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
             unlockLeft: INSIGHT_UNLOCK_DAYS - all.length,
             recentHappiness,
             row: rowProgressOf(cells, burstEntry.day_ganji_index, savedDate),
-            term: termProgressOf(entryDates, savedDate),
             event: eventOfDate(savedDate),
           }}
           signature={`${savedDate}|${at ?? ""}|${burstEntry.happiness}|${burstEntry.moods.join(",")}|${burstEntry.note ?? ""}|${burstEntry.promise ?? ""}`}
@@ -256,8 +253,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
         {isCal ? (
           <>
             <MonthCalendar cal={calMonth} days={calDays} today={today} forecast={forecastMarks} hasRecords={records.length > 0} />
-            {/* 명세 70: 절기 도장판 — 달력 아래, 사주의 해 24칸 */}
-            <TermStamps board={termBoardOf(entryDates, today)} />
+            {/* 명세 70 절기 도장판은 뺐다(2026-12-17 주인 "절기가 칸을 좀 많이 차지하는 느낌이야. 절기를 없애줘") */}
           </>
         ) : (
           <>

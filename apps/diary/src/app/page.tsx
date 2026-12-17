@@ -41,7 +41,8 @@ function HanjaByElement({ hanja, label }: { hanja: string; label: string }) {
 }
 import { shouldShowLinkPrompt } from "@/lib/linkPrompt";
 import { streakOf } from "@/lib/stats/extra";
-import { termProgressOf } from "@/lib/stats/jeolgi";
+import { dayQuestionOf, lookBackDateOf, lookBackOf } from "@/lib/stats/question";
+import { DayQuestion } from "@/components/DayQuestion";
 import { albumRoundOfIndexes } from "@/lib/stats/ganji";
 import { todayCueOf } from "@/lib/stats/cue";
 import { nightCarryDate } from "@/lib/writeNav";
@@ -138,6 +139,12 @@ export default async function TodayPage() {
   const sameGanjiTimes = entries.filter((e) => e.day_ganji_index === ganji.index).length;
   const metCards = new Set(entries.map((e) => e.day_ganji_index)).size;
   const streak = streakOf(entries, today);
+  // 명세 75: 오늘의 질문 + 60일 전 같은 날의 한 줄 — 아직 안 쓴 날 쓰기 카드 안에만(새벽에 어제를 쓰는 때는 없다).
+  // 그날 한 줄은 화면에만 — 운세 글감(entries)에는 넣지 않는다. 읽기에 실패하면 지난 줄 없이 그린다
+  const question = dayQuestionOf(ganji.ko, ganji.index);
+  const backDate = entry || carry ? null : lookBackDateOf(entries, today, ganji.index);
+  const backEntry = backDate ? await getEntry(supabase, user.id, backDate).catch(() => null) : null;
+  const lookBack = lookBackOf(backDate, backEntry?.note, today, ganji.ko);
   // 명세 73: 오늘 아직 안 썼으면 오늘 쓰면 무엇이 되는지 — 머리의 '오늘' 얼굴 아래 띠지 하나. 새벽에 어제를 쓰는 때는 없다(토스 today.ts와 같은 규칙)
   const cue = carry ? null : todayCueOf({ today, todayIndex: ganji.index, entries });
   const writeCard = entry ? (
@@ -148,8 +155,8 @@ export default async function TodayPage() {
       sameGanjiTimes={sameGanjiTimes}
       metCards={metCards}
       streak={streak.current}
+      rests={streak.rests}
       // 명세 70: 칩은 절기 다섯 칸(토스 today.ts와 같은 함수)
-      term={termProgressOf(entries.map((e) => e.entry_date), today)}
       // 명세 72: 60칸을 다 모은 뒤의 바퀴(토스 today.ts와 같은 함수)
       round={albumRoundOfIndexes(entries.map((e) => e.day_ganji_index))}
       justSaved={false}
@@ -173,6 +180,7 @@ export default async function TodayPage() {
       <p className="mt-2 text-[15px] text-muted">
         {carry ? "자정이 지났지만 아직 어젯밤이에요. 어제 날짜로 남겨요." : "행복도 하나만 골라도 돼요. 30초면 끝나요."}
       </p>
+      {!carry && <DayQuestion question={question} lookBack={lookBack} />}
       {/* 금색 면 버튼은 화면에 하나 — 이것 */}
       <Link href="/write" className={goldButton}>
         {carry ? "어젯밤 기록하기" : "오늘 기록하기"}

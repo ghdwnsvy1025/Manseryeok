@@ -256,12 +256,10 @@ describe("GET /api/toss/me", () => {
         round: 1,
         boardDone: false,
       },
-      // 명세 70: 저장한 날이 든 절기(소설 11/22 ~ 12/6)에 쓴 날 — 세 기록 모두
-      term: { name: "소설", from: "2026-11-22", to: "2026-12-06", count: 3, need: 5, done: false, justDone: false },
     });
-    // 명세 70: 절기 도장판 — 사주의 해 2026(병오) 24칸, 오늘이 든 칸은 소설
-    expect(v.terms).toMatchObject({ year: 2026, yearKo: "병오", done: 0 });
-    expect(v.terms?.cells.find((c) => c.now)).toMatchObject({ name: "소설", count: 3, done: false });
+    // 명세 70 절기 도장은 뺐다(2026-12-17 주인 "절기를 없애줘") — 팡의 절기 도장 · 나 탭 판 자료를 보내지 않는다
+    expect(v.saved).not.toHaveProperty("term");
+    expect(v).not.toHaveProperty("terms");
     // 2026-12-17 주인: 팡의 "오늘 운세" 한 줄(명세 65)은 뺐다 — 서버도 더 싣지 않는다
     expect(((await getMe(`?saved=${TODAY}`)).me as MeView).saved).not.toHaveProperty("morning");
     expect(((await getMe("?saved=2026-12-01")).me as MeView).saved).toMatchObject({ when: "어제", whenKind: "yesterday", recentHappiness: [9, 4] });

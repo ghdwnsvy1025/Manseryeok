@@ -21,6 +21,7 @@ import type { YearFlow } from "@/lib/saju/yearFlow";
 import type { AlbumRound, RowProgress } from "@/lib/stats/ganji";
 import type { DayEvent } from "@/lib/stats/events";
 import type { TodayCue } from "@/lib/stats/cue";
+import type { DayQuestion, LookBack } from "@/lib/stats/question";
 import type { TermBoard, TermProgress } from "@/lib/stats/jeolgi";
 import type { FortuneAccuracy, MoodCount, SeriesPoint, Streak, Unlock } from "@/lib/stats/extra";
 import type { Bucket, GanjiCell, Highlights } from "@/lib/stats/ganji";
@@ -139,13 +140,19 @@ export interface TodayResponse {
     sameGanjiTimes: number;
     metCards: number;
     streak: number;
-    /** 명세 70: 오늘이 든 절기의 진척 — 오늘 기록 카드의 칩("대설 ●●●○○"). 없으면(옛 서버) 칩은 연속 기록 */
+    /** 명세 74: 지금 연속 안에서 쉰 날 수. 없으면(옛 서버) 0 */
+    rests?: number;
+    /** 명세 70(뺌): 서버는 더 보내지 않는다 — 2026-12-17 주인 "절기가 칸을 좀 많이 차지하는 느낌이야. 절기를 없애줘". 없으면 칩은 연속 기록 */
     term?: TermProgress;
     /** 명세 72: 모은 카드 판의 지금 바퀴(1 = 첫 판). 2 이상이면 "모은 카드 N / 60장" 대신 "두 바퀴째 N / 60칸". 없으면(옛 서버) 첫 판 */
     round?: AlbumRound;
   };
   /** 명세 73: 오늘 아직 안 썼으면, 오늘 쓰면 무엇이 되는지(오늘 머리 띠지 하나). 썼거나 새벽(어제를 쓰는 때)이면 null. 없으면(옛 서버) 띠지 없음 */
   cue?: TodayCue | null;
+  /** 명세 75: 오늘의 질문(생년월일 전 · 새벽에 어제를 쓰는 때는 null). 없으면(옛 서버) 안 그린다 */
+  question?: DayQuestion | null;
+  /** 명세 75: 60일 전 같은 일진 날 내가 쓴 한 줄(오늘 아직 안 쓴 날만). 화면에만 — 운세 글감에는 안 간다 */
+  lookBack?: LookBack | null;
   /** 명세 67 2판 → 68: "올해 흐름"(12월은 다음 해). 이름 + 좋은 것/조심할 것 영역 + 절기 달 12개(좋음 · 보통 · 조심) — 점수 숫자 없음.
    *  2026-12-16 나 탭에서 오늘로 옮겼다. 생년월일이 없거나 원국 계산이 실패하면 null */
   yearFlow: YearFlow | null;
@@ -262,7 +269,7 @@ export interface MeSaved {
   unlockLeft: number;
   /** 명세 69: 저장한 날이 든 도장판 줄(열흘)의 진척. 이 칸이 없는 옛 서버면 팡에 줄 진척이 없다 */
   row?: RowProgress;
-  /** 명세 70: 저장한 날이 든 절기의 진척. justDone이면 팡이 "○○ 도장을 받았어요"(그 절기에 한 번, 기기 기준) */
+  /** 명세 70(뺌): 서버는 더 보내지 않는다(2026-12-17 주인 "절기를 없애줘"). 없으면 팡에 절기 도장이 없다 */
   term?: TermProgress;
   /** 명세 71: 저장한 날이 입춘 · 설날이면 그 행사 — 팡에 행사 인장(그날에 한 번, 기기 기준) */
   event?: DayEvent;
@@ -281,7 +288,7 @@ export interface MeView {
   calendar: { month: CalendarMonth; days: Record<string, MeDayInfo> };
   /** 60갑자 도장판 */
   grid: { cells: GanjiCell[]; todayIndex: number; filled: number; /** 명세 72: 지금 바퀴. 없으면(옛 서버) 첫 판 */ round?: AlbumRound };
-  /** 명세 70: 절기 도장판 — 사주의 해(입춘 → 대한) 24칸. 없으면(옛 서버) 판을 그리지 않는다 */
+  /** 명세 70(뺌): 서버는 더 보내지 않는다(2026-12-17 주인 "절기를 없애줘"). 없으면 4·5·6판 앱도 판을 그리지 않는다 */
   terms?: TermBoard;
   /** "자세한 통계" 서랍 */
   stats: {

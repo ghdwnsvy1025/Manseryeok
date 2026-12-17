@@ -27,6 +27,10 @@ interface Props {
    * 있으면 저장 왕복을 기다리지 않고 바로 팡(lib/burst.ts openSaveBurst)을 띄우고, 저장이 실패하면 거둔다
    */
   burst?: { ganjiKo: string; ganjiHanja: string; cardSrc: string; when: string };
+  /** 명세 75: 오늘의 질문 — 오늘 쓸 때만. "한 줄" 라벨 안에 질문 글(답은 안 써도 된다) */
+  question?: { tag: string; text: string } | null;
+  /** 명세 76: 내일 카드 — 오늘 쓸 때만. "내일의 나에게" 쪽지에 내일 일진 카드 얼굴과 이름 */
+  tomorrow?: { ganjiKo: string; cardSrc: string } | null;
 }
 
 /** 지난 기록의 기분을 지금 고르기의 이름으로 (행복함 → 기쁨). 묶이지 않는 이름(바쁨·생각 많음·아픔)은 그대로 두고 hidden으로 지킨다 */
@@ -57,7 +61,7 @@ function hint(n: number): string {
  * - 한 줄 메모, 그리고 "내일의 나에게" 쪽지(100자, 다음 날 오늘 화면 위에 펼쳐진다) — "오늘의 포인트" 자리를 대신한다.
  * 폼 필드: happiness=1~10, state_<key>=1~3, state_tags(여러 개), moods, note, tomorrow_note.
  */
-export function EntryForm({ date, when = "today", notePlaceholder, initial, warmAssets = [], burst }: Props) {
+export function EntryForm({ date, when = "today", notePlaceholder, initial, warmAssets = [], burst, question = null, tomorrow = null }: Props) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveEntryAction, { error: null });
   const [happiness, setHappiness] = useState<number | null>(initial?.happiness ?? null);
   const [states, setStates] = useState<States>(initial?.states ?? {});
@@ -187,6 +191,8 @@ export function EntryForm({ date, when = "today", notePlaceholder, initial, warm
       moods_count: moods.length,
       length_bucket: lengthBucket(note.trim().length),
       tomorrow_note: tomorrowNote.trim().length > 0,
+      // 명세 75: 오늘의 질문이 보인 저장인지 — 한 줄 칸을 채운 비율을 질문 전 · 후로 나눠 본다
+      day_question: Boolean(question),
     });
     // 명세 68: 저장 왕복을 기다리지 않고 팡을 바로 — 그날 운세 · 남은 날 · 지난 도장은 나 화면이 서버 답으로 채운다(BurstLanding)
     if (burst) burstId.current = openSaveBurst({ date, happiness, ...burst });
@@ -372,6 +378,12 @@ export function EntryForm({ date, when = "today", notePlaceholder, initial, warm
         <div className="entry-note">
           <label htmlFor="note" className="text-[17px] font-bold">
             한 줄
+            {/* 명세 75: 그날 일진의 질문. 안내 글(placeholder)은 그대로 — 질문에 안 답해도 된다. 모양은 디자이너(.entry-note__q) */}
+            {question && (
+              <span className="entry-note__q">
+                <span className="entry-note__tag">{question.tag}</span> {question.text}
+              </span>
+            )}
           </label>
           {/* 편지지 괘선 위에 손글씨. 안내 문구(placeholder)는 앱 글이라 본문 서체 */}
           <textarea
@@ -389,7 +401,10 @@ export function EntryForm({ date, when = "today", notePlaceholder, initial, warm
         {/* 내일의 나에게 (2026-10-31, "오늘의 포인트" 자리): 쪽지(키트 note-slip) 한 장. 다음 날 오늘 화면 위에 펼쳐진다 */}
         <div className="note-slip entry-tomorrow">
           <label htmlFor="tomorrow_note" className="note-slip__label">
-            내일의 나에게 <span className="note-slip__sub">내일 아침 오늘 화면에 펼쳐져요</span>
+            내일의 나에게{" "}
+            {/* 명세 76: 오늘 쓸 때는 내일 카드 — 이름과 얼굴만(내일 운세는 보이지 않는다). 모양은 디자이너(.note-slip__card) */}
+            <span className="note-slip__sub">{tomorrow ? `내일은 ${tomorrow.ganjiKo}일 · 쪽지는 ${tomorrow.ganjiKo}일 아침에 펼쳐져요` : "내일 아침 오늘 화면에 펼쳐져요"}</span>
+            {tomorrow && <img className="note-slip__card" src={tomorrow.cardSrc} alt="" aria-hidden width={44} height={44} loading="lazy" decoding="async" />}
           </label>
           <textarea
             id="tomorrow_note"

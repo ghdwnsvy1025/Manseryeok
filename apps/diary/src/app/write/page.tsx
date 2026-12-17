@@ -12,6 +12,7 @@ import { NIGHT_CUTOFF_HOUR, nightCarryDate, resolveWriteDate, writeDateLinks } f
 import { WritePreload } from "@/components/WritePreload";
 import { NightCarryDialog } from "@/components/NightCarryDialog";
 import { EntryForm } from "./EntryForm";
+import { dayQuestionOf } from "@/lib/stats/question";
 
 export const dynamic = "force-dynamic";
 
@@ -101,6 +102,9 @@ export default async function WritePage({ searchParams }: { searchParams: Promis
         // 명세 68: 저장을 누르는 순간 띄울 팡 재료 (나 화면 me/page.tsx의 팡과 같은 카드 · 같은 말)
         burst={{ ganjiKo: ganji.ko, ganjiHanja: ganji.hanja, cardSrc: characterOfGanji(ganji.ko).cardSrc, when: relativeDayWord(date, today) }}
         notePlaceholder={isToday ? "오늘 기억하고 싶은 일 하나" : carried ? "어젯밤까지의 하루, 기억하고 싶은 일 하나" : "그날 기억하고 싶은 일 하나"}
+        // 명세 75 · 76: 오늘 쓸 때만 — 오늘의 질문, 쪽지에 내일 카드(토스 screens/Write.tsx와 같은 규칙)
+        question={isToday ? dayQuestionOf(ganji.ko, ganji.index) : null}
+        tomorrow={isToday ? tomorrowCardOf(date) : null}
         initial={
           existing
             ? { happiness: existing.happiness, areas: existing.areas ?? null, states: existing.states ?? null, moods: existing.moods, note: existing.note ?? "", tomorrowNote: existing.tomorrow_note ?? "" }
@@ -109,4 +113,10 @@ export default async function WritePage({ searchParams }: { searchParams: Promis
       />
     </main>
   );
+}
+
+/** 명세 76: 내일 일진 카드 — 이름과 정사각 카드 그림만 */
+function tomorrowCardOf(date: string): { ganjiKo: string; cardSrc: string } {
+  const g = dayGanji(addDays(date, 1));
+  return { ganjiKo: g.ko, cardSrc: characterOfGanji(g.ko).cardSrc };
 }

@@ -21,6 +21,8 @@ import * as vote from "@/app/api/toss/vote/route";
 import { USER_DELETABLE_TABLES, birthProfileOf, type SajuProfileRow } from "@/lib/db";
 import { FORTUNE_VERSION, fingerprint } from "@/lib/fortune";
 import { dayGanji } from "@/lib/ganji";
+import { questionOf } from "@/lib/stats/question";
+import { addDays } from "@/lib/time";
 import { ENGINE_VERSION } from "@saju/engine";
 import type { EntryGetResponse, EntrySaveResponse, ProfileView, TodayResponse } from "@/lib/toss/contract";
 import { issueToken } from "@/lib/toss/token";
@@ -298,7 +300,7 @@ describe("today", () => {
       gap: null,
       fortuneVersion: FORTUNE_VERSION,
       fortuneDefaultOpen: true,
-      news: { sameGanjiTimes: 0, metCards: 0, streak: 0, term: { name: "소설", from: "2026-11-22", to: "2026-12-06", count: 0, need: 5, done: false, justDone: false } },
+      news: { sameGanjiTimes: 0, metCards: 0, streak: 0 },
     });
     expect(getTodayFortune).not.toHaveBeenCalled();
     expect(after).not.toHaveBeenCalled();
@@ -372,13 +374,30 @@ describe("today", () => {
     const body = await getToday();
     expect(body.entry).toEqual({ date: TODAY, happiness: 8, moods: ["기쁨"], note: "오늘", states: { pace: 1 }, tomorrowNote: null });
     expect(body.yesterdayNote).toBe("내일은 산책");
-    // 명세 70: 칩은 절기 다섯 칸 — 내 기록(오늘 · 어제)만 센다
     // 명세 72: 모은 카드 판의 바퀴(첫 판, 두 칸)
-    expect(body.news).toEqual({ sameGanjiTimes: 1, metCards: 2, streak: 2, term: { name: "소설", from: "2026-11-22", to: "2026-12-06", count: 2, need: 5, done: false, justDone: false }, round: { round: 1, filled: 2 } });
+    // 명세 70 절기 칩은 뺐다(2026-12-17) — term을 보내지 않는다
+    // 명세 74: 쉰 날 없는 연속 → rests 0
+    expect(body.news).toEqual({ sameGanjiTimes: 1, metCards: 2, streak: 2, rests: 0, round: { round: 1, filled: 2 } });
     // 명세 73: 오늘 이미 썼으니 예고 띠지는 없다
     expect(body.cue).toBeNull();
     expect(body.gap).toBeNull();
+    // 명세 75: 질문은 오늘 일진 것, 60일 전 한 줄은 오늘 이미 썼으니 없다
+    expect(body.question).toEqual({ tag: `${g.ko}일의 질문`, text: questionOf(g.index) });
+    expect(body.lookBack).toBeNull();
     expect(JSON.stringify(body)).not.toContain("남의 오늘");
+  });
+
+  test("명세 75: 오늘 아직 안 썼으면 60일 전 같은 일진 날의 내 한 줄 — 남의 글은 안 섞인다", async () => {
+    await saveProfile();
+    const g = dayGanji(TODAY);
+    const back = addDays(TODAY, -60);
+    db.rowsOf("night_entries").push(
+      { user_id: A, entry_date: back, happiness: 8, moods: [], note: "새 운동화", day_ganji_index: dayGanji(back).index, tomorrow_note: null },
+      { user_id: B, entry_date: addDays(TODAY, -1), happiness: 1, moods: [], note: "남의 글", day_ganji_index: g.index },
+    );
+    const body = await getToday();
+    expect(body.lookBack).toEqual({ daysAgo: 60, ganjiKo: g.ko, note: "새 운동화" });
+    expect(JSON.stringify(body)).not.toContain("남의 글");
   });
 
   test("어제가 비었으면 gap=yesterday, 새벽 4시 전이면 carryDate=어제(그때는 gap 없음), 밤에 기록이 있으면 운세를 접는다", async () => {

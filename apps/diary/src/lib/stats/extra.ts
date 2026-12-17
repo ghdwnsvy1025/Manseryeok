@@ -70,28 +70,50 @@ export function moodTop(entries: StatEntry[], limit = 3): MoodCount[] {
 }
 
 export interface Streak {
-  /** 오늘(또는 어제)까지 이어진 날 수. 오늘 아직 안 썼어도 어제까지 이어졌으면 그 수 */
+  /** 오늘(또는 어제)까지 이어진 쓴 날 수. 오늘 아직 안 썼어도 어제까지(또는 어제가 쉰 날이면 그제까지) 이어졌으면 그 수. 쉰 날은 세지 않는다 */
   current: number;
   best: number;
+  /** 명세 74: 지금 연속 안에서 쉰 날 수. 오늘 아직 안 썼고 어제가 쉰 날이면 그것도 센다 */
+  rests: number;
 }
 
-/** 연속 기록. 날짜 문자열(YYYY-MM-DD)만 본다 */
+/**
+ * 명세 74 (2026-12-17 주인 "올리기전에 7판 먼저 추천대로 해줘"): 쉬어도 이어지는 연속.
+ * 하루만 빈 날은, 앞서 쉰 날에서 이만큼 이상 지났으면 쉼으로 넘기고 이어진다. 이틀 연달아 비면 끊긴다.
+ */
+export const STREAK_REST_EVERY = 7;
+
+function canRest(day: string, lastRest: string | null): boolean {
+  return lastRest === null || addDays(lastRest, STREAK_REST_EVERY) <= day;
+}
+
+/** 연속 기록. 날짜 문자열(YYYY-MM-DD)만 본다. 명세 74: 7일에 하루는 쉬어도 이어진다 */
 export function streakOf(entries: StatEntry[], today: string): Streak {
-  const days = new Set(entries.map((e) => e.entry_date));
-  let current = 0;
-  let cursor = days.has(today) ? today : addDays(today, -1);
-  while (days.has(cursor)) {
-    current++;
-    cursor = addDays(cursor, -1);
-  }
-  const sorted = [...days].sort();
+  const days = [...new Set(entries.map((e) => e.entry_date))].filter((d) => d <= today).sort();
   let best = 0;
   let run = 0;
-  for (let i = 0; i < sorted.length; i++) {
-    run = i > 0 && addDays(sorted[i - 1]!, 1) === sorted[i] ? run + 1 : 1;
+  let rests = 0;
+  let lastRest: string | null = null;
+  let prev: string | null = null;
+  for (const d of days) {
+    if (prev !== null && addDays(prev, 1) === d) run++;
+    else if (prev !== null && addDays(prev, 2) === d && canRest(addDays(prev, 1), lastRest)) {
+      run++;
+      rests++;
+      lastRest = addDays(prev, 1);
+    } else {
+      run = 1;
+      rests = 0;
+      lastRest = null;
+    }
     best = Math.max(best, run);
+    prev = d;
   }
-  return { current, best };
+  if (prev === null) return { current: 0, best: 0, rests: 0 };
+  if (prev === today || prev === addDays(today, -1)) return { current: run, best, rests };
+  // 어제가 비었어도 쉼으로 넘길 수 있으면 아직 이어져 있다(오늘 쓰면 그대로 이어진다)
+  if (prev === addDays(today, -2) && canRest(addDays(today, -1), lastRest)) return { current: run, best, rests: rests + 1 };
+  return { current: 0, best, rests: 0 };
 }
 
 export interface Habit {

@@ -14,7 +14,6 @@ import { bestWorstDays, fortuneAccuracy, growingSeries, habitOf, happinessSeries
 import { forecastWindow, type ForecastDay } from "../stats/forecast";
 import { albumRoundOf, byBranch, byElement, byStem, ganjiGrid, highlights, rowProgressOf } from "../stats/ganji";
 import { eventOfDate } from "../stats/events";
-import { termBoardOf, termProgressOf } from "../stats/jeolgi";
 import { forecastVersus, happyWhen, INSIGHT_UNLOCK_DAYS } from "../stats/insight";
 import { stateByGlyph } from "../stats/states";
 import { addDays, formatKoreanDate, parseYmd, relativeDayWord } from "../time";
@@ -115,7 +114,6 @@ export function meViewOf(input: MeViewInput): MeView {
       signatureTail: `${savedEntry.happiness}|${savedEntry.moods.join(",")}|${savedEntry.note ?? ""}|${savedEntry.promise ?? ""}`,
       unlockLeft: INSIGHT_UNLOCK_DAYS - all.length,
       row: rowProgressOf(cells, savedEntry.day_ganji_index, savedDate),
-      term: termProgressOf(dates, savedDate),
       event: eventOfDate(savedDate) ?? undefined,
     };
   }
@@ -128,7 +126,7 @@ export function meViewOf(input: MeViewInput): MeView {
     forecast: { best: window30.best.map(toForecast), worst: window30.worst.map(toForecast), marks },
     calendar: { month: calMonth, days: calDays },
     grid: { cells, todayIndex: dayGanji(today).index, filled: cells.filter((c) => c.n > 0).length, round: albumRoundOf(cells) },
-    terms: termBoardOf(dates, today),
+    // 명세 70 절기 도장판 · 팡의 절기 도장은 뺐다(2026-12-17 주인 "절기를 없애줘") — terms · saved.term을 보내지 않으면 4·5·6판 앱도 그리지 않는다
     stats: {
       highlights: highlights(all),
       fitPercent: fitPercent(all.length),

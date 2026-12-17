@@ -32,8 +32,8 @@ export interface BurstExtra {
   recentHappiness: number[];
   /** 명세 69: 저장한 날이 든 도장판 줄의 진척(lib/stats/ganji.ts rowProgressOf). 옛 토스 서버면 null */
   row: RowProgress | null;
-  /** 명세 70: 저장한 날이 든 절기의 진척(lib/stats/jeolgi.ts termProgressOf). 옛 토스 서버면 null */
-  term: TermProgress | null;
+  /** 명세 70: 저장한 날이 든 절기의 진척. 2026-12-17 주인 "절기를 없애줘"로 더 넣지 않는다(없음 · null이면 팡에 절기 도장이 없다) */
+  term?: TermProgress | null;
   /** 명세 71: 저장한 날이 행사 날(입춘 · 설날)이면 그 행사(lib/stats/events.ts eventOfDate). 아니거나 옛 서버면 null · 없음 */
   event?: DayEvent | null;
 }
