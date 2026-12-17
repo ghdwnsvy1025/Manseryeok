@@ -101,7 +101,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
     const e = byDate.get(c.date);
     calDays[c.date] = {
       ganjiKo: dayGanji(c.date).ko,
-      entry: e ? { happiness: e.happiness, moods: e.moods, note: e.note, areas: e.areas ?? null, states: e.states ?? null, tomorrowNote: e.tomorrow_note ?? null } : null,
+      entry: e ? { happiness: e.happiness, moods: e.moods, note: e.note, areas: e.areas ?? null, states: e.states ?? null, tomorrowNote: e.tomorrow_note ?? null, diary: e.diary ?? null } : null,
     };
   }
   // 2026-10-09 Q4·Q7: 행복도 말고 보여 줄 지표 + 최근 30일 그래프(운세 점수 겹침, 빈 날은 비움)
@@ -129,7 +129,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
   const records = recordRows.map((e) => ({
     date: e.entry_date,
     ganjiKo: dayGanji(e.entry_date).ko,
-    entry: { happiness: e.happiness, moods: e.moods, note: e.note, areas: e.areas ?? null, states: e.states ?? null, tomorrowNote: e.tomorrow_note ?? null },
+    entry: { happiness: e.happiness, moods: e.moods, note: e.note, areas: e.areas ?? null, states: e.states ?? null, tomorrowNote: e.tomorrow_note ?? null, diary: e.diary ?? null },
   }));
   const insightOpen = all.length >= INSIGHT_UNLOCK_DAYS;
   const insightLeft = Math.max(0, INSIGHT_UNLOCK_DAYS - all.length);

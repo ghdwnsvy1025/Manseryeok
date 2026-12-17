@@ -56,6 +56,8 @@ export const PUT = authed(async ({ request, userId, admin }) => {
     note: body.note,
     states: body.states,
     tomorrowNote: body.tomorrowNote,
+    // 명세 77: 일기 — 안 보낸 옛 묶음이면 undefined라 지난 값을 그대로 둔다
+    diary: body.diary,
   });
   if (!checked.ok) throw new TossHttpError(400, checked.error);
   const input = checked.value;

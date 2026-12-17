@@ -144,7 +144,7 @@ export default async function TodayPage() {
   const question = dayQuestionOf(ganji.ko, ganji.index);
   const backDate = entry || carry ? null : lookBackDateOf(entries, today, ganji.index);
   const backEntry = backDate ? await getEntry(supabase, user.id, backDate).catch(() => null) : null;
-  const lookBack = lookBackOf(backDate, backEntry?.note, today, ganji.ko);
+  const lookBack = lookBackOf(backDate, backEntry?.note || backEntry?.diary?.split("\n")[0], today, ganji.ko);
   // 명세 73: 오늘 아직 안 썼으면 오늘 쓰면 무엇이 되는지 — 머리의 '오늘' 얼굴 아래 띠지 하나. 새벽에 어제를 쓰는 때는 없다(토스 today.ts와 같은 규칙)
   const cue = carry ? null : todayCueOf({ today, todayIndex: ganji.index, entries });
   const writeCard = entry ? (

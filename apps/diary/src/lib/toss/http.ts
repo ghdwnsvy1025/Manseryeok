@@ -16,7 +16,8 @@ const LOCALHOST = /^http:\/\/localhost(:\d{1,5})?$/;
 const ALLOW_METHODS = "GET, POST, PUT, DELETE, OPTIONS";
 const ALLOW_HEADERS = "Authorization, Content-Type";
 /** 요청 본문 상한(바이트). 가장 큰 본문(기록 저장: 메모 500자 + 쪽지 100자)도 수 KB다 */
-export const MAX_BODY_BYTES = 16 * 1024;
+// 명세 77: 일기 5,000자(한글 3바이트 · 이모티콘 4바이트)가 다른 칸과 함께 들어가게 16KB → 32KB
+export const MAX_BODY_BYTES = 32 * 1024;
 
 const GENERIC_ERROR = "잠시 뒤 다시 시도해 주세요.";
 const UNAUTHORIZED = "세션이 없거나 끝났어요. 다시 열어 주세요.";

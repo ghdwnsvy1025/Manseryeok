@@ -225,7 +225,8 @@ export function DaySheet({
               {rows.map((r, i) => {
                 const ym = r.date.slice(0, 7);
                 const head = i === 0 || rows[i - 1]!.date.slice(0, 7) !== ym;
-                const first = (r.entry.note ?? "").split("\n")[0] ?? "";
+                // 명세 77: 한마디가 없으면 일기 첫 줄
+                const first = (r.entry.note || r.entry.diary || "").split("\n")[0] ?? "";
                 return (
                   <li key={r.date}>
                     {head && (

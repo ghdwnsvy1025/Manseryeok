@@ -145,7 +145,7 @@ describe("entry", () => {
     const body = (await res.json()) as EntrySaveResponse;
     const g = dayGanji(TODAY);
     expect(body).toEqual({
-      entry: { date: TODAY, happiness: 7, moods: ["기쁨", "평온"], note: "좋은 하루", states: { pace: 3, money: 1, tags: ["treat"] }, tomorrowNote: "일찍 자자" },
+      entry: { date: TODAY, happiness: 7, moods: ["기쁨", "평온"], note: "좋은 하루", states: { pace: 3, money: 1, tags: ["treat"] }, tomorrowNote: "일찍 자자", diary: null },
       ganjiKo: g.ko,
       sameGanjiTimes: 1,
       firstMeet: true,
@@ -158,7 +158,18 @@ describe("entry", () => {
     expect(upsert.row).not.toHaveProperty("areas");
     expect(upsert.row).not.toHaveProperty("promise");
     expect(upsert.row).not.toHaveProperty("promise_text");
+    // 명세 77: 일기를 안 보낸 옛 묶음 — 일기 열을 건드리지 않는다
+    expect(upsert.row).not.toHaveProperty("diary");
     expect(unscopedOps(db.ops, A)).toEqual([]);
+  });
+
+  test("PUT · GET 명세 77: 일기를 보내면 저장하고 돌려준다. 다음 저장에서 안 보내면 그대로 남는다", async () => {
+    await saveProfile();
+    const saved = (await (await saveEntry({ ...BODY, note: "뿌듯", diary: "첫 줄 😆\n둘째 줄" })).json()) as EntrySaveResponse;
+    expect(saved.entry).toMatchObject({ note: "뿌듯", diary: "첫 줄 😆\n둘째 줄" });
+    await saveEntry({ ...BODY, note: "뿌듯" });
+    const got = (await (await entry.GET(req(`/api/toss/entry?date=${TODAY}`))).json()) as EntryGetResponse;
+    expect(got.entry).toMatchObject({ note: "뿌듯", diary: "첫 줄 😆\n둘째 줄" });
   });
 
   test("PUT: 같은 날을 다시 저장하면 고친다 — 행은 하나, 세는 값도 그대로. 지난 영역 · 약속 값은 남는다", async () => {
@@ -372,7 +383,7 @@ describe("today", () => {
       { user_id: B, entry_date: "2026-11-30", happiness: 1, moods: [], day_ganji_index: dayGanji("2026-11-30").index },
     );
     const body = await getToday();
-    expect(body.entry).toEqual({ date: TODAY, happiness: 8, moods: ["기쁨"], note: "오늘", states: { pace: 1 }, tomorrowNote: null });
+    expect(body.entry).toEqual({ date: TODAY, happiness: 8, moods: ["기쁨"], note: "오늘", states: { pace: 1 }, tomorrowNote: null, diary: null });
     expect(body.yesterdayNote).toBe("내일은 산책");
     // 명세 72: 모은 카드 판의 바퀴(첫 판, 두 칸)
     // 명세 70 절기 칩은 뺐다(2026-12-17) — term을 보내지 않는다

@@ -199,6 +199,60 @@ describe("컬럼이 아직 없을 때 (0003_promise.sql 적용 전)", () => {
   });
 });
 
+// 명세 77 (2026-12-17): 일기 창의 일기 — 보냈을 때만 저장, 0009 적용 전이면 적은 일기를 버리지 않고 실패로 돌린다
+describe("일기 저장 (명세 77)", () => {
+  const input = (diary?: string | null) => ({
+    entryDate: "2026-12-17",
+    happiness: 7,
+    moods: [],
+    note: "뿌듯",
+    areas: null,
+    states: null,
+    tomorrowNote: null,
+    ...(diary === undefined ? {} : { diary }),
+  });
+
+  test("폼의 diary를 함께 저장한다(줄바꿈 · 이모티콘 그대로)", async () => {
+    const f = form({ entryDate: "2026-12-17", happiness: "7", note: "뿌듯", diary: "  첫 줄 😆\n둘째 줄  " });
+    await expect(saveEntryAction({ error: null }, f)).rejects.toThrow("REDIRECT:");
+    expect(upserts()[0]!.row).toMatchObject({ note: "뿌듯", diary: "첫 줄 😆\n둘째 줄" });
+  });
+
+  test("diary를 안 보내면(옛 토스 묶음) 일기 열을 건드리지 않는다", async () => {
+    const f = form({ entryDate: "2026-12-17", happiness: "7" });
+    await expect(saveEntryAction({ error: null }, f)).rejects.toThrow("REDIRECT:");
+    expect(upserts()[0]!.row).not.toHaveProperty("diary");
+  });
+
+  test("빈 일기를 보내면 지운다(null)", async () => {
+    const f = form({ entryDate: "2026-12-17", happiness: "7", diary: "   " });
+    await expect(saveEntryAction({ error: null }, f)).rejects.toThrow("REDIRECT:");
+    expect(upserts()[0]!.row).toHaveProperty("diary", null);
+  });
+
+  test("5,000자를 넘으면 저장하지 않는다", async () => {
+    const f = form({ entryDate: "2026-12-17", happiness: "7", diary: "가".repeat(5001) });
+    const r = await saveEntryAction({ error: null }, f);
+    expect(r.error).toMatch(/일기는 5,000자/);
+    expect(upserts()).toHaveLength(0);
+  });
+
+  test("0009 적용 전 + 적은 일기가 있으면 버리지 않고 실패로 돌린다", async () => {
+    firstUpsertError = { code: "PGRST204", message: "Could not find the 'diary' column of 'night_entries' in the schema cache" };
+    await expect(saveEntry(fakeSupabase() as unknown as SupabaseClient, "user-1", input("오늘 일기"), dayGanji("2026-12-17"))).rejects.toThrow("일기 저장");
+    expect(upserts()).toHaveLength(1);
+  });
+
+  test("0009 적용 전 + 빈 일기면 일기 열만 빼고 저장한다", async () => {
+    firstUpsertError = { code: "42703", message: 'column "diary" of relation "night_entries" does not exist' };
+    await saveEntry(fakeSupabase() as unknown as SupabaseClient, "user-1", input(null), dayGanji("2026-12-17"));
+    expect(upserts()).toHaveLength(2);
+    expect(upserts()[0]!.row).toHaveProperty("diary", null);
+    expect(upserts()[1]!.row).not.toHaveProperty("diary");
+    expect(upserts()[1]!.row).toMatchObject({ note: "뿌듯" });
+  });
+});
+
 describe("readCachedFortune — 캐시에서만 읽는다", () => {
   test("캐시 행이 있으면 do 문장만 돌려준다. select 한 번, 쓰기 없음, 계산 없음", async () => {
     fortuneRow = { content: { headline: "h", body: "b", do: " 미뤄 둔 말이나 글을 꺼내요. ", dont: "d" } };

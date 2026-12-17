@@ -6,7 +6,7 @@ import type { AlbumRound } from "@/lib/stats/ganji";
 import { roundWord } from "@/lib/stats/round-word";
 
 interface Props {
-  entry: { happiness: number; moods: string[]; note: string | null };
+  entry: { happiness: number; moods: string[]; note: string | null; /** 명세 77: 일기 창의 일기 */ diary?: string | null };
   /** 오늘 날짜 (고치기 링크) */
   today: string;
   /** 오늘 간지 한글 ("을묘") — 카드 획득 줄 */
@@ -73,6 +73,15 @@ export function TodayEntryCard({ entry, today, ganjiKo, sameGanjiTimes, metCards
       {/* 메모가 없으면 괘선까지 통째로 생략한다 — 빈 자리는 비운다 (v3.7) */}
       {/* v3.16 버그 수정: 메모 위·아래 붓선을 뺐다. 편지지 괘선 + 아래 소식 줄의 붓선이 겹쳐 선이 4~5개로 보였다(메모 아래 붓선과 소식 붓선이 붙어 두 줄) */}
       {entry.note && <p className="ruled mt-4 line-clamp-3 font-hand text-[17px] break-keep text-ink">{entry.note}</p>}
+      {/* 명세 77: 오늘의 일기 — 앞 세 줄만 비치고, 다 읽으려면 "고치기"(쓰기 화면의 일기 창). 모양은 디자이너(.today-diary*) */}
+      {entry.diary && (
+        <div className="today-diary">
+          <p className="today-diary__label">
+            일기 <span className="today-diary__count">{[...entry.diary].length.toLocaleString("ko-KR")}자</span>
+          </p>
+          <p className="today-diary__text font-hand">{entry.diary}</p>
+        </div>
+      )}
 
       {/* v3.13: 점 대신 줄맞춤 — 첫 줄 카드 소식, 그 아래 이름–값 줄(오늘 포인트 · 모은 카드 + 막대), 맨 아래 지표 칩 */}
       <div className="entry-news mt-4">

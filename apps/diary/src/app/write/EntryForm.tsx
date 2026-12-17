@@ -3,10 +3,35 @@
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent } from "react";
 import { saveEntryAction, type FormState } from "@/app/actions";
 import { DeleteEntryButton } from "@/components/DeleteEntryButton";
-import { MAX_NOTE, MAX_TOMORROW_NOTE, MOODS, MOOD_PICK, STATE_AXES, canonicalMood, isPickMood, moodTone, stateCount, type Areas, type StateKey, type StateLevel, type States } from "@/lib/entry";
+import { MAX_DIARY, MAX_NOTE, MAX_TOMORROW_NOTE, MAX_WORD, MOODS, MOOD_PICK, STATE_AXES, canonicalMood, isPickMood, moodTone, stateCount, type Areas, type StateKey, type StateLevel, type States } from "@/lib/entry";
 import { track } from "@/lib/analytics";
 import { lengthBucket } from "@/lib/analytics/core";
 import { dropSaveBurst, openSaveBurst } from "@/lib/burst";
+import { DiarySheet } from "@/components/DiarySheet";
+
+/** 명세 77: "일기 쓰기" 버튼 그림(에셋 키트 — 디자이너가 saju-assets로 만든다) */
+export const DIARY_BUTTON_ART = "/ui/diary-button.webp";
+/** 명세 77: 일기 창에 쓰던 글을 이 기기에 잠시 남겨 둔다(앱이 꺼져도 잃지 않게). 저장을 누르면 지운다. 서버 · 통계로는 가지 않는다 */
+const draftKey = (date: string) => `saju-diary-draft:${date}`;
+function readDraft(date: string): string {
+  try {
+    return window.localStorage.getItem(draftKey(date)) ?? "";
+  } catch {
+    return "";
+  }
+}
+function writeDraft(date: string, text: string): void {
+  try {
+    if (text.trim()) window.localStorage.setItem(draftKey(date), text);
+    else window.localStorage.removeItem(draftKey(date));
+  } catch {
+    /* 저장소가 없으면 남기지 않을 뿐 */
+  }
+}
+/** 명세 77: 일기 길이 구간 — 한 줄(lengthBucket)보다 길게 나눈다 */
+const diaryBucket = (n: number): "0" | "1-100" | "101-300" | "301-1000" | "1001+" =>
+  n <= 0 ? "0" : n <= 100 ? "1-100" : n <= 300 ? "101-300" : n <= 1000 ? "301-1000" : "1001+";
+const mdOf = (date: string): string => `${Number(date.slice(5, 7))}월 ${Number(date.slice(8, 10))}일`;
 
 /** 어느 날의 기록인지 — 이용 통계용 (날짜 자체는 보내지 않는다) */
 export type WriteWhen = "today" | "last_night" | "past";
@@ -14,9 +39,9 @@ export type WriteWhen = "today" | "last_night" | "past";
 interface Props {
   date: string;
   when?: WriteWhen;
-  /** "한 줄" 안내 문구. 과거 날짜면 "그날…" (B7). 없으면 오늘 문구 */
+  /** "오늘의 한마디" 안내 문구(명세 77). 과거 날짜면 "그날을…" (B7). 없으면 오늘 문구 */
   notePlaceholder?: string;
-  initial: { happiness: number; areas: Areas | null; states?: States | null; moods: string[]; note: string; tomorrowNote: string } | null;
+  initial: { happiness: number; areas: Areas | null; states?: States | null; moods: string[]; note: string; tomorrowNote: string; /** 명세 77 */ diary?: string } | null;
   /**
    * 미리 받아 둘 그림(팡 조각·카드·틀). 쓰기 화면이 열릴 때 preload하면 기록을 안 쓰고 나가는 사람도 전부 받았다(전체검토 C-P1).
    * 명세 68: 팡이 저장을 누르는 순간 뜨므로, 행복도를 처음 고르는 순간 받기 시작한다(저장하려는 사람만)
@@ -27,7 +52,7 @@ interface Props {
    * 있으면 저장 왕복을 기다리지 않고 바로 팡(lib/burst.ts openSaveBurst)을 띄우고, 저장이 실패하면 거둔다
    */
   burst?: { ganjiKo: string; ganjiHanja: string; cardSrc: string; when: string };
-  /** 명세 75: 오늘의 질문 — 오늘 쓸 때만. "한 줄" 라벨 안에 질문 글(답은 안 써도 된다) */
+  /** 명세 75 → 77: 오늘의 질문 — 오늘 쓸 때만. 일기 창 쓰기 칸 위 안내 한 줄(답은 안 써도 된다) */
   question?: { tag: string; text: string } | null;
   /** 명세 76: 내일 카드 — 오늘 쓸 때만. "내일의 나에게" 쪽지에 내일 일진 카드 얼굴과 이름 */
   tomorrow?: { ganjiKo: string; cardSrc: string } | null;
@@ -68,6 +93,11 @@ export function EntryForm({ date, when = "today", notePlaceholder, initial, warm
   const [moods, setMoods] = useState<string[]>(toPick(initial?.moods ?? []));
   const [note, setNote] = useState(initial?.note ?? "");
   const [tomorrowNote, setTomorrowNote] = useState(initial?.tomorrowNote ?? "");
+  // 명세 77: 일기 창의 일기와 창 열림
+  const [diary, setDiary] = useState(initial?.diary ?? "");
+  const [diaryOpen, setDiaryOpen] = useState(false);
+  // 지난 기록의 한 줄이 길거나 여러 줄이면 짧은 칸에 넣지 않고 예전 칸(여러 줄)으로 그대로 보여 준다 — 잘리지 않게
+  const longNote = useRef(((initial?.note ?? "").length > MAX_WORD || (initial?.note ?? "").includes("\n"))).current;
   // 행복도 없이 저장을 누르면 그 자리로 데려가 이유를 보여 준다 (버튼을 막아 두면 눌러도 반응이 없어 저장된 줄 안다)
   const [missingHappiness, setMissingHappiness] = useState(false);
   // 2026-12-02 버그: "자세히"의 open을 고른 낱말 수에 묶어 두면 마지막 낱말을 풀 때 고르던 칸이 접혔다.
@@ -130,6 +160,31 @@ export function EntryForm({ date, when = "today", notePlaceholder, initial, warm
     if (typeof t === "string" && t) setTomorrowNote((cur) => cur || t);
   }, []);
 
+  // 명세 77: 이 기기에 남은 일기 초안 — 저장한 일기가 없거나, 초안이 저장한 일기에 이어 쓴 것이면 되살린다
+  useEffect(() => {
+    const draft = readDraft(date);
+    if (!draft) return;
+    const saved = initial?.diary ?? "";
+    if (draft !== saved && (!saved || draft.startsWith(saved))) setDiary(draft);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [date]);
+  // 쓰는 동안 0.4초마다 초안을 남긴다(저장 전 앱이 꺼져도 남게)
+  useEffect(() => {
+    if (diary === (initial?.diary ?? "")) return;
+    const id = window.setTimeout(() => writeDraft(date, diary), 400);
+    return () => window.clearTimeout(id);
+  }, [diary, date, initial]);
+  // 저장이 실패하면 초안을 다시 남긴다(저장을 누를 때 지웠다)
+  useEffect(() => {
+    if (state.error && diary.trim()) writeDraft(date, diary);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
+
+  function openDiary() {
+    track("diary_sheet_open", { when, filled: diary.trim().length > 0 });
+    setDiaryOpen(true);
+  }
+
   function pickHappiness(n: number) {
     setMissingHappiness(false);
     setHappiness(n);
@@ -191,11 +246,15 @@ export function EntryForm({ date, when = "today", notePlaceholder, initial, warm
       moods_count: moods.length,
       length_bucket: lengthBucket(note.trim().length),
       tomorrow_note: tomorrowNote.trim().length > 0,
+      // 명세 77: 일기 창 — 길이 구간만(글은 보내지 않는다)
+      diary_bucket: diaryBucket([...diary.trim()].length),
       // 명세 75: 오늘의 질문이 보인 저장인지 — 한 줄 칸을 채운 비율을 질문 전 · 후로 나눠 본다
       day_question: Boolean(question),
     });
     // 명세 68: 저장 왕복을 기다리지 않고 팡을 바로 — 그날 운세 · 남은 날 · 지난 도장은 나 화면이 서버 답으로 채운다(BurstLanding)
     if (burst) burstId.current = openSaveBurst({ date, happiness, ...burst });
+    // 명세 77: 초안은 저장을 누를 때 지운다 — 실패하면 위 effect가 다시 남긴다
+    writeDraft(date, "");
     startTransition(() => action(data));
   }
 
@@ -375,28 +434,60 @@ export function EntryForm({ date, when = "today", notePlaceholder, initial, warm
         {/* 명세 51(2026-11-20 앱 주인 "입력도 빼기"): 영역 점수 접힘 칸은 없다 — 통계에서 영역을 뺐으니 받기만 하고 쓰이지 않는 입력이 된다.
             있었던 일과 마음이 그 자리를 맡는다. 이미 저장된 영역 값은 지우지 않는다(서버는 영역 입력이 없으면 지난 값을 건드리지 않는다) */}
 
-        <div className="entry-note">
+        {/* 명세 77 (2026-12-17 주인 "오늘의 한마디 or 한 단어 이런식으로 짧게"): 예전 "한 줄" 칸이 "오늘의 한마디"가 됐다(필드 이름 note는 그대로).
+            지난 기록의 한 줄이 길면 잘리지 않게 예전처럼 여러 줄 칸으로. 그날의 질문(명세 75)은 일기 창으로 옮겼다 */}
+        <div className="entry-note entry-word">
           <label htmlFor="note" className="text-[17px] font-bold">
-            한 줄
-            {/* 명세 75: 그날 일진의 질문. 안내 글(placeholder)은 그대로 — 질문에 안 답해도 된다. 모양은 디자이너(.entry-note__q) */}
-            {question && (
-              <span className="entry-note__q">
-                <span className="entry-note__tag">{question.tag}</span> {question.text}
-              </span>
-            )}
+            오늘의 한마디
           </label>
-          {/* 편지지 괘선 위에 손글씨. 안내 문구(placeholder)는 앱 글이라 본문 서체 */}
-          <textarea
-            id="note"
-            name="note"
-            rows={2}
-            maxLength={MAX_NOTE}
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            placeholder={notePlaceholder ?? "오늘 기억하고 싶은 일 하나"}
-            className="ruled mt-2 w-full resize-none bg-transparent px-1 font-hand text-[17px] break-keep text-ink placeholder:font-sans placeholder:text-[16px] placeholder:text-faint focus:outline-none focus-visible:outline-2 focus-visible:outline-ink"
-          />
+          {longNote ? (
+            <textarea
+              id="note"
+              name="note"
+              rows={3}
+              maxLength={MAX_NOTE}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder={notePlaceholder ?? "한 단어도 좋아요"}
+              className="ruled mt-2 w-full resize-none bg-transparent px-1 font-hand text-[17px] break-keep text-ink placeholder:font-sans placeholder:text-[16px] placeholder:text-faint focus:outline-none focus-visible:outline-2 focus-visible:outline-ink"
+            />
+          ) : (
+            <input
+              id="note"
+              name="note"
+              type="text"
+              enterKeyHint="done"
+              maxLength={MAX_WORD}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder={notePlaceholder ?? "한 단어도 좋아요"}
+              className="entry-word__input ruled mt-2 w-full bg-transparent px-1 font-hand text-[19px] text-ink placeholder:font-sans placeholder:text-[16px] placeholder:text-faint focus:outline-none focus-visible:outline-2 focus-visible:outline-ink"
+            />
+          )}
         </div>
+
+        {/* 명세 77: "일기 쓰기" 그림 버튼 → 큰 일기 창. 쓴 글이 있으면 "이어 쓰기" + 글자 수 + 첫 줄. 모양은 디자이너(.diary-open*) */}
+        <button type="button" className="diary-open" data-filled={diary.trim() ? "" : undefined} onClick={openDiary} aria-haspopup="dialog">
+          <img className="diary-open__art" src={DIARY_BUTTON_ART} alt="" aria-hidden width={96} height={96} decoding="async" />
+          <span className="diary-open__words">
+            <span className="diary-open__label">{diary.trim() ? "일기 이어 쓰기" : "일기 쓰기"}</span>
+            <span className="diary-open__sub">
+              {diary.trim() ? `${[...diary.trim()].length.toLocaleString("ko-KR")}자 · ${diary.trim().split("\n")[0]}` : "길게 써도, 이모티콘도 좋아요"}
+            </span>
+          </span>
+        </button>
+        {/* 일기 글은 이 hidden으로 저장된다(창 안 쓰기 칸에는 name이 없다) */}
+        <input type="hidden" name="diary" value={diary} />
+        <DiarySheet
+          open={diaryOpen}
+          onClose={() => setDiaryOpen(false)}
+          value={diary}
+          onChange={setDiary}
+          maxLength={MAX_DIARY}
+          title={`${mdOf(date)}${burst ? ` ${burst.ganjiKo}일` : ""}의 일기`}
+          question={question}
+          moods={moods}
+        />
 
         {/* 내일의 나에게 (2026-10-31, "오늘의 포인트" 자리): 쪽지(키트 note-slip) 한 장. 다음 날 오늘 화면 위에 펼쳐진다 */}
         <div className="note-slip entry-tomorrow">

@@ -78,6 +78,8 @@ export async function saveEntryAction(_prev: FormState, form: FormData): Promise
     // 오늘 있었던 일 (2026-11-14): state_<축>=1~3, state_tags=세부 낱말 키 여러 개
     states: { ...Object.fromEntries(STATE_AXES.map((a) => [a.key, form.get(`state_${a.key}`)])), tags: form.getAll("state_tags") },
     tomorrowNote: form.get("tomorrow_note"),
+    // 명세 77: 일기 창의 일기(폼의 hidden diary). 폼에 없으면 undefined → 지난 값 그대로
+    diary: form.has("diary") ? form.get("diary") : undefined,
     // 오늘의 작은 약속은 2026-10-31 쓰기 화면에서 뺐다 — 보내지 않으면(undefined) 지난 값을 건드리지 않는다
     promise: form.has("promise") ? form.get("promise") : undefined,
     promiseText: form.get("promise_text"),

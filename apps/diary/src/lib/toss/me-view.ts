@@ -60,7 +60,7 @@ export interface MeViewInput extends MeQuery {
 }
 
 const strip = (label: string): string => label.replace(/\s*\S+요일$/, "");
-const dayEntryOf = (e: EntryRow): MeDayEntry => ({ happiness: e.happiness, moods: e.moods, note: e.note, areas: e.areas ?? null, states: e.states ?? null, tomorrowNote: e.tomorrow_note ?? null });
+const dayEntryOf = (e: EntryRow): MeDayEntry => ({ happiness: e.happiness, moods: e.moods, note: e.note, areas: e.areas ?? null, states: e.states ?? null, tomorrowNote: e.tomorrow_note ?? null, diary: e.diary ?? null });
 
 export function meViewOf(input: MeViewInput): MeView {
   const { today, profile, all, fortuneScores, monthEntries, savedEntry, recent, votes, recordRows, calYm, savedDate } = input;

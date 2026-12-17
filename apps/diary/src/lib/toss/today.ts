@@ -101,7 +101,7 @@ export async function buildToday(admin: SupabaseClient, userId: string): Promise
     // 명세 73: 오늘 쓰면 무엇이 되나 — 생년월일 전 · 새벽에 어제를 쓰는 때는 없다(웹 app/page.tsx와 같은 규칙. 웹은 생년월일 전이면 첫 화면으로 보낸다)
     cue: !profile || carry ? null : todayCueOf({ today, todayIndex: ganji.index, entries }),
     question: asks ? dayQuestionOf(ganji.ko, ganji.index) : null,
-    lookBack: lookBackOf(backDate, backEntry?.note, today, ganji.ko),
+    lookBack: lookBackOf(backDate, backEntry?.note || backEntry?.diary?.split("\n")[0], today, ganji.ko),
     // 명세 68: 올해 흐름은 오늘 화면으로 (웹 app/page.tsx와 같은 함수 · 같은 인자)
     yearFlow: profile ? yearFlowOf(profile.pillars, today) : null,
   };

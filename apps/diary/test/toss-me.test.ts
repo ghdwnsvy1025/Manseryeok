@@ -168,7 +168,7 @@ describe("GET /api/toss/me", () => {
     expect(body.profile?.name).toBe("손님");
     const v = body.me as MeView;
     expect(v.records.map((r) => r.date)).toEqual([TODAY, "2026-12-01", "2026-11-20"]);
-    expect(v.records[0]).toEqual({ date: TODAY, ganjiKo: dayGanji(TODAY).ko, entry: { happiness: 8, moods: ["기쁨"], note: "내 오늘", areas: null, states: { pace: 3 }, tomorrowNote: "내 쪽지" } });
+    expect(v.records[0]).toEqual({ date: TODAY, ganjiKo: dayGanji(TODAY).ko, entry: { happiness: 8, moods: ["기쁨"], note: "내 오늘", areas: null, states: { pace: 3 }, tomorrowNote: "내 쪽지", diary: null } });
     expect(v.stats.highlights.total).toBe(3);
     expect(v.grid.filled).toBe(3);
     expect(v.insight).toEqual({ open: false, left: 4, unlockDays: 7 });

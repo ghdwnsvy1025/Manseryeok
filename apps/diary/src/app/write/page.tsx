@@ -101,13 +101,13 @@ export default async function WritePage({ searchParams }: { searchParams: Promis
         warmAssets={[characterOfGanji(ganji.ko).cardSrc, ...BURST_ASSETS]}
         // 명세 68: 저장을 누르는 순간 띄울 팡 재료 (나 화면 me/page.tsx의 팡과 같은 카드 · 같은 말)
         burst={{ ganjiKo: ganji.ko, ganjiHanja: ganji.hanja, cardSrc: characterOfGanji(ganji.ko).cardSrc, when: relativeDayWord(date, today) }}
-        notePlaceholder={isToday ? "오늘 기억하고 싶은 일 하나" : carried ? "어젯밤까지의 하루, 기억하고 싶은 일 하나" : "그날 기억하고 싶은 일 하나"}
+        notePlaceholder={isToday ? "한 단어도 좋아요" : carried ? "어젯밤 하루를 한마디로" : "그날을 한마디로"}
         // 명세 75 · 76: 오늘 쓸 때만 — 오늘의 질문, 쪽지에 내일 카드(토스 screens/Write.tsx와 같은 규칙)
         question={isToday ? dayQuestionOf(ganji.ko, ganji.index) : null}
         tomorrow={isToday ? tomorrowCardOf(date) : null}
         initial={
           existing
-            ? { happiness: existing.happiness, areas: existing.areas ?? null, states: existing.states ?? null, moods: existing.moods, note: existing.note ?? "", tomorrowNote: existing.tomorrow_note ?? "" }
+            ? { happiness: existing.happiness, areas: existing.areas ?? null, states: existing.states ?? null, moods: existing.moods, note: existing.note ?? "", tomorrowNote: existing.tomorrow_note ?? "", diary: existing.diary ?? "" }
             : null
         }
       />

@@ -11599,29 +11599,7 @@ main > form > .card-frame > p.text-\[13px\] > a {
   background-position: 0 calc(var(--lh) * 0.45);
 }
 
-/* 쓰기 화면 "한 줄" 라벨 안의 질문: 라벨 옆에 서고, 길면 아래 줄로. 괘선 칸 위는 한 줄(최대 두 줄)만 는다.
-   머리 "을축일의 질문"은 13px muted, 질문은 15px 보통 굵기 먹 — "한 줄"(17px 굵게)이 여전히 칸의 이름이다 */
-.entry-note > label:has(.entry-note__q) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 10px;
-  row-gap: 2px;
-}
-.entry-note__q {
-  min-width: 0;
-  font-size: 15px;
-  font-weight: 400;
-  line-height: 22px;
-  color: var(--color-ink);
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-.entry-note__tag {
-  margin-right: 2px;
-  font-size: 13px;
-  color: var(--color-muted);
-}
+/* (명세 75의 쓰기 화면 라벨 안 질문 .entry-note__q · .entry-note__tag는 명세 77에서 질문이 일기 창으로 옮겨 가며 지웠다) */
 
 /* ── 명세 76: 내일 카드 — 쪽지의 접힌 띠에 끼운 60갑자 정사각 카드 한 장(40px). 이름과 얼굴만.
    쪽지 오른쪽 위, 접힌 띠에 반쯤 걸쳐 4도 기울여 놓는다. 그림자는 종이 두께 한 줄(1px)뿐. 누르는 것이 아니다(pointer-events 없음).
@@ -11652,4 +11630,437 @@ main > form > .card-frame > p.text-\[13px\] > a {
   box-shadow: 0 1px 0 color-mix(in srgb, var(--color-ink) 18%, transparent);
   transform: rotate(4deg);
   pointer-events: none;
+}
+
+/* ── v3.77 명세 77: 일기 창 · 오늘의 한마디 · 일기 쓰기 버튼 (2026-12-17 주인 "일기 쓰는 것을 더 강조하고싶어") ─────────────────────────
+   재료: card-paper(창 종이 · 버튼 면) · ruled-paper(손글씨 괘선) · tag-strip-paper(마음 띠지) · gold-wash("다 썼어요") + 새 그림 한 장 diary-button(실 제본 일기장 + 붓).
+   새 토큰 없음. 새 모션은 창이 올라오고 내려가는 것 하나(.sheet와 같은 keyframe). 빨강 · 글자 수 목표 없음 */
+
+/* 1. 오늘의 한마디: 한 줄 손글씨 19px. 괘선 한 줄 위에 쓴다(.ruled의 선은 0.95lh — 칸 높이를 한 줄로 못 박아 선이 한 번만 보인다) */
+.entry-word__input {
+  --lh: 34px;
+  display: block;
+  height: var(--lh);
+  border: 0;
+  border-radius: 0;
+}
+
+/* 2. "일기 쓰기" 버튼: 쓰기 카드 안에서 가장 큰 누를 것. 금색 면이 아니라 종이 한 권 — card-paper 면 + 녹갈 1px 테 + 아래 · 오른쪽으로 종이 두께 두 겹
+   (쌓인 낱장의 옆면). 그림 80px은 위로 6px 삐져나와 버튼 위에 얹힌 물건처럼 보인다. 눌림 .98 */
+.diary-open {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 92px;
+  margin-top: 6px;
+  padding: 10px 14px 10px 8px;
+  border: 1px solid color-mix(in srgb, var(--color-frame) 75%, transparent);
+  border-radius: 2px;
+  background-color: var(--color-paper-2);
+  background-image: url("/ui/card-paper.webp");
+  background-size: 512px 512px;
+  box-shadow:
+    2px 2px 0 -1px var(--color-paper-2),
+    2px 2px 0 0 color-mix(in srgb, var(--color-frame) 55%, transparent),
+    4px 4px 0 -1px var(--color-paper-2),
+    4px 4px 0 0 color-mix(in srgb, var(--color-frame) 35%, transparent);
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.diary-open:active {
+  transform: scale(0.98);
+}
+.diary-open__art {
+  flex: none;
+  width: 80px;
+  height: 80px;
+  margin: -12px 0 -2px;
+  object-fit: contain;
+  pointer-events: none;
+}
+.diary-open__words {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+.diary-open__label {
+  font-family: var(--font-serif);
+  font-size: 21px;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--color-sky-2);
+}
+.diary-open__sub {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-muted);
+  word-break: keep-all;
+}
+/* 쓴 글이 있으면: 글자 수 · 첫 줄을 손글씨 한 줄로(말줄임), 오른쪽 위 귀퉁이에 남색 먹 점 하나 7px = 썼음 */
+.diary-open[data-filled] .diary-open__sub {
+  overflow: hidden;
+  font-family: var(--font-hand);
+  font-size: 15px;
+  line-height: 20px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--color-ink);
+}
+.diary-open[data-filled]::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-sky);
+}
+
+/* 3. 일기 창 `dialog.diary-sheet`: 화면 전체를 덮는 투명 판 + 아래에서 올라오는 한지 종이(card-paper). 위 여백 28px(키보드가 올라와 낮아지면 8px).
+   높이는 보이는 화면(--diary-vh = visualViewport 높이, 없으면 100dvh) — 키보드가 올라오면 쓰기 칸만 줄고 이모티콘 줄 · "다 썼어요"는 키보드 위에 남는다.
+   막은 .diary-sheet__film(밤 남색 50%, .sheet__film과 같은 색) — 눌러도 닫히지 않는다 */
+html:has(dialog.diary-sheet[open]) {
+  overflow: hidden;
+}
+dialog.diary-sheet {
+  position: fixed;
+  inset: var(--diary-vtop, 0px) 0 auto 0;
+  width: 100%;
+  height: 100vh;
+  height: var(--diary-vh, 100dvh);
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+  color: var(--color-ink);
+}
+dialog.diary-sheet[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-top: min(28px, max(8px, calc((var(--diary-vh, 100dvh) - 420px) * 0.2)));
+}
+dialog.diary-sheet::backdrop {
+  background: transparent;
+}
+.diary-sheet__film {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--color-sky-2) 50%, transparent);
+  animation: sheet-film-in 240ms ease-out backwards;
+}
+.diary-sheet[data-closing] .diary-sheet__film {
+  animation: sheet-film-out 180ms ease-in both;
+}
+.diary-sheet__paper {
+  container-type: size;
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  max-width: 28rem;
+  min-height: 0;
+  overflow: hidden;
+  border-top: 1px solid color-mix(in srgb, var(--color-gold) 55%, transparent);
+  border-radius: 2px 2px 0 0;
+  background-color: var(--color-paper-2);
+  background-image: url("/ui/card-paper.webp");
+  background-size: 512px 512px;
+  animation: sheet-up 240ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.diary-sheet[data-closing] .diary-sheet__paper {
+  animation: sheet-down 180ms ease-in both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .diary-sheet__film,
+  .diary-sheet[data-closing] .diary-sheet__film,
+  .diary-sheet__paper,
+  .diary-sheet[data-closing] .diary-sheet__paper {
+    animation: none;
+  }
+  .diary-open {
+    transition: none;
+  }
+}
+
+/* 머리: 제목 송명 20px 남색(낱장 제목과 같은 말, 한 단계 작게 — 주인공은 쓰는 글) | 오른쪽 "닫기" 15px 먹, 손가락 자리 44px */
+.diary-sheet__head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 4px 20px 0;
+}
+.diary-sheet__title {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--color-sky-2);
+}
+.diary-sheet__title:focus {
+  outline: none;
+}
+.diary-sheet__close {
+  flex: none;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+
+/* 고른 마음: 종이 띠지 작게 26px · 13px(누르는 것이 아니다). 한 줄, 넘치면 가로로 민다 */
+.diary-sheet__moods {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  margin: 0;
+  padding: 0 20px 8px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+.diary-sheet__moods::-webkit-scrollbar,
+.diary-sheet__emoji-row::-webkit-scrollbar {
+  display: none;
+}
+.diary-sheet__mood {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 26px;
+  padding: 0 2px;
+  border-style: solid;
+  border-width: 0 10px;
+  border-image: url("/ui/tag-strip-paper-clean.webp") 0 44 fill / 0 10px / 0 stretch;
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--color-ink);
+}
+
+/* 그날의 질문: 머리 13px muted + 질문 15px 먹(답은 안 써도 되는 안내 한 줄 — 굵게 하지 않는다) */
+.diary-sheet__q {
+  flex: none;
+  margin: 0;
+  padding: 0 20px 10px;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--color-ink);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.diary-sheet__q-tag {
+  margin-right: 4px;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+/* 쓰기 칸: 남은 높이 전부. 손글씨 17px, 편지지 괘선 30px이 글과 함께 민다(local). 위 · 아래는 녹갈 0.5px 괘선 */
+.diary-sheet__text {
+  --lh: 30px;
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-height: calc(var(--lh) * 2);
+  margin: 0;
+  padding: 0 22px;
+  border: 0;
+  border-top: 0.5px solid color-mix(in srgb, var(--color-frame) 55%, transparent);
+  border-radius: 0;
+  resize: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  background-color: transparent;
+  background-image: url("/ui/ruled-paper-clean.webp");
+  background-repeat: repeat-y;
+  background-size: 100% calc(var(--lh) * 2);
+  background-position: 0 calc(var(--lh) * 0.45);
+  background-attachment: local;
+  font-size: 17px;
+  line-height: var(--lh);
+  color: var(--color-ink);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.diary-sheet__text::placeholder {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  color: var(--color-faint);
+}
+.diary-sheet__text:focus,
+.diary-sheet__text:focus-visible {
+  outline: none; /* 창 전체가 쓰는 자리 — 커서가 포커스를 말한다 */
+}
+
+/* 이모티콘 두 줄: 줄 이름 13px muted(왼쪽에 붙어 있다) + 글자 버튼 40 × 44px · 22px. 줄이 넘치면 가로로 민다(오른쪽 끝에서 반쯤 잘린 글자가 더 있음을 말한다) */
+.diary-sheet__emoji {
+  flex: none;
+  border-top: 0.5px solid color-mix(in srgb, var(--color-frame) 55%, transparent);
+  padding: 2px 0 0;
+}
+.diary-sheet__emoji-row {
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding-right: 12px;
+}
+.diary-sheet__emoji-group {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  flex: none;
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  width: 58px;
+  padding-left: 20px;
+  background: linear-gradient(90deg, var(--color-paper-2) 78%, transparent);
+  font-size: 13px;
+  color: var(--color-muted);
+}
+.diary-sheet__emoji-btn {
+  flex: none;
+  width: 40px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 아래 줄: 글자 수 13px muted(목표 없음 — 세기만 한다) | "다 썼어요" 금색 면 48px(이 창의 금색 면 하나) */
+.diary-sheet__foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 20px calc(12px + var(--toss-safe-bottom, env(safe-area-inset-bottom)));
+}
+.diary-sheet__count {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+}
+.diary-sheet__done {
+  height: 48px;
+  min-width: 132px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-gold-ink);
+  cursor: pointer;
+}
+
+/* 키보드가 올라와 창이 낮아지면(종이 높이 440px 아래): 고른 마음 줄과 질문은 접고, 이모티콘 줄 · 아래 줄을 낮춰 쓰기 칸에 줄을 돌려준다 */
+@container (height < 440px) {
+  .diary-sheet__moods,
+  .diary-sheet__q {
+    display: none;
+  }
+  .diary-sheet__head {
+    min-height: 44px;
+    padding-top: 0;
+  }
+  .diary-sheet__emoji-btn {
+    height: 40px;
+  }
+  .diary-sheet__foot {
+    padding-top: 2px;
+    padding-bottom: 8px;
+  }
+  .diary-sheet__done {
+    height: 44px;
+  }
+}
+
+/* 4. 오늘의 기록 카드 — 일기 미리보기: 한마디(괘선 손글씨) 아래. 머리 "일기 312자" 13px muted, 글은 손글씨 16px 세 줄 말줄임(줄바꿈 그대로).
+   왼쪽 녹갈 1px 세로 괘선 한 줄로 "긴 글의 앞머리"임을 말한다(쓰기 화면 세부 낱말 들여쓰기와 같은 수법). 상자 없음 */
+.today-diary {
+  margin-top: 14px;
+  padding-left: 12px;
+  border-left: 1px solid color-mix(in srgb, var(--color-frame) 40%, transparent);
+  text-align: left;
+}
+.today-diary__label {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-muted);
+}
+.today-diary__count {
+  font-variant-numeric: tabular-nums;
+}
+.today-diary__text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  margin: 2px 0 0;
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 26px;
+  white-space: pre-line;
+  color: var(--color-ink);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* 5. 나 탭 날짜 낱장 — 그날의 일기 전부: 편지지 괘선 30px 위 손글씨 17px, 줄바꿈 · 이모티콘 그대로. 낱장 본문이 세로로 민다(따로 스크롤 칸을 만들지 않는다) */
+.day-detail__diary {
+  margin-top: 16px;
+  text-align: left;
+}
+.day-detail__diary-label {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-muted);
+}
+.day-detail__diary-text {
+  --lh: 30px;
+  margin: 2px 0 0;
+  padding: 0 2px;
+  font-size: 17px;
+  line-height: var(--lh);
+  white-space: pre-wrap;
+  color: var(--color-ink);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  background-image: url("/ui/ruled-paper-clean.webp");
+  background-repeat: repeat-y;
+  background-size: 100% calc(var(--lh) * 2);
+  background-position: 0 calc(var(--lh) * 0.45);
 }

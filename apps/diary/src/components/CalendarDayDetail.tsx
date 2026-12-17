@@ -6,7 +6,7 @@ interface Props {
   date: string;
   /** 그날 간지 한글 ("병진") — 서버가 계산해 넘긴다(클라이언트에서 엔진을 부르지 않게) */
   ganjiKo: string;
-  entry: { happiness: number; moods: string[]; note: string | null; areas?: Areas | null; states?: States | null; tomorrowNote?: string | null } | null;
+  entry: { happiness: number; moods: string[]; note: string | null; areas?: Areas | null; states?: States | null; tomorrowNote?: string | null; diary?: string | null } | null;
 }
 
 /**
@@ -54,6 +54,13 @@ export function CalendarDayDetail({ date, ganjiKo, entry }: Props) {
           )}
           {/* 명세 51(2026-11-20 "입력도 빼기"): 영역 줄(일·공부 보통 / 돈 좋음 …)은 그리지 않는다. 저장된 값은 그대로 둔다 */}
           {entry.note && <p className="day-detail__note ruled mt-3 font-hand text-[17px] break-keep text-ink">{entry.note}</p>}
+          {/* 명세 77: 그날의 일기 — 길면 낱장 안에서 그대로 민다. 줄바꿈 · 이모티콘 그대로. 모양은 디자이너(.day-detail__diary*) */}
+          {entry.diary && (
+            <div className="day-detail__diary">
+              <p className="day-detail__diary-label">일기</p>
+              <p className="day-detail__diary-text font-hand">{entry.diary}</p>
+            </div>
+          )}
           {entry.tomorrowNote && (
             <div className="day-detail__tomorrow note-slip mt-3">
               <p className="note-slip__label">내일의 나에게</p>

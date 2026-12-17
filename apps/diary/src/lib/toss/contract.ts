@@ -102,9 +102,12 @@ export interface EntryView {
   date: string;
   happiness: number;
   moods: string[];
+  /** 명세 77: "오늘의 한마디" */
   note: string | null;
   states: States | null;
   tomorrowNote: string | null;
+  /** 명세 77: 일기 창의 일기. 옛 서버면 없음 */
+  diary?: string | null;
 }
 export type FortuneState =
   /** 바로 그릴 수 있다 */
@@ -190,8 +193,11 @@ export interface EntrySaveRequest {
   moods: string[];
   /** { pace: 3, money: 1, …, tags: ["treat"] } */
   states: States | null;
+  /** 명세 77: "오늘의 한마디"(짧게) — 필드 이름은 그대로 note */
   note: string;
   tomorrowNote: string;
+  /** 명세 77: 일기 창의 일기. 안 보내면(옛 묶음) 지난 값을 그대로 둔다 */
+  diary?: string;
 }
 export interface EntrySaveResponse {
   entry: EntryView;
@@ -219,6 +225,8 @@ export interface MeDayEntry {
   areas: Areas | null;
   states: States | null;
   tomorrowNote: string | null;
+  /** 명세 77: 일기 창의 일기(달력 낱장에 그대로). 옛 서버면 없음 */
+  diary?: string | null;
 }
 /** 달력에 보이는 달의 하루(기록이 없어도 일진 이름은 있다) */
 export interface MeDayInfo {

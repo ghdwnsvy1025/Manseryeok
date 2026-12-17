@@ -164,6 +164,10 @@ export function isPickMood(m: string): boolean {
 export const MOOD_PICK_LABEL: Record<string, string> = Object.fromEntries(MOOD_PICK.flatMap((g) => g.moods.map((m) => [m.name, m.label])));
 
 export const MAX_NOTE = 500;
+/** 명세 77 (2026-12-17): note는 "오늘의 한마디" — 쓰기 칸은 이만큼만 받는다(서버는 지난 기록을 위해 MAX_NOTE까지 받는다) */
+export const MAX_WORD = 30;
+/** 명세 77: 일기 창에 길게 쓰는 일기 한 편 (0009_entry_diary.sql) */
+export const MAX_DIARY = 5000;
 /** 내일의 나에게 쪽지 (2026-10-31, "오늘 해볼 일" 자리). 다음 날 오늘 화면 위에 펼쳐진다 */
 export const MAX_TOMORROW_NOTE = 100;
 /** 기록할 수 있는 가장 이른 날짜 (레거시 이관분 포함) */
@@ -188,6 +192,8 @@ export interface EntryInput {
   states: States | null;
   /** 내일의 나에게 쪽지 */
   tomorrowNote: string | null;
+  /** 명세 77: 일기 창의 일기. undefined = 보내지 않았다(옛 토스 묶음) → 저장할 때 지난 값을 건드리지 않는다 */
+  diary?: string | null;
   /** undefined = 폼에 약속이 없었다 → 저장할 때 지난 값을 건드리지 않는다 */
   promise?: Promise_ | null;
   /** 그날 약속한 문장(운세 do). 운세가 나중에 바뀌어도 무엇을 약속했는지 남는다 */
@@ -217,6 +223,8 @@ export function validateEntry(
     /** { pace: "3", money: "3", …, tags: ["treat"] } 축 키 → 1~3, tags → 세부 낱말 키. 빈 값은 안 고른 것 */
     states?: unknown;
     tomorrowNote?: unknown;
+    /** 명세 77: 일기 창의 일기. 안 보내면(undefined) 지난 값을 건드리지 않는다 */
+    diary?: unknown;
     promise?: unknown;
     promiseText?: unknown;
   },
@@ -275,7 +283,15 @@ export function validateEntry(
   const tomorrow = typeof raw.tomorrowNote === "string" ? raw.tomorrowNote.trim() : "";
   if (tomorrow.length > MAX_TOMORROW_NOTE) return { ok: false, error: `내일의 나에게 쪽지는 ${MAX_TOMORROW_NOTE}자까지 쓸 수 있어요.` };
 
-  const value: EntryInput = { entryDate, happiness, moods: moods as Mood[], note: text || null, areas: areaCount(areas) === 0 ? null : areas, states: stateCount(states) === 0 && !states.tags?.length ? null : states, tomorrowNote: tomorrow || null };
+  // 명세 77: 일기는 보냈을 때만(undefined면 지난 값 그대로). 앞뒤 빈칸만 덜고 줄바꿈 · 이모티콘은 그대로
+  let diary: string | null | undefined;
+  if (raw.diary !== undefined) {
+    const d = typeof raw.diary === "string" ? raw.diary.trim() : "";
+    if ([...d].length > MAX_DIARY) return { ok: false, error: `일기는 ${MAX_DIARY.toLocaleString("ko-KR")}자까지 쓸 수 있어요.` };
+    diary = d || null;
+  }
+
+  const value: EntryInput = { entryDate, happiness, moods: moods as Mood[], note: text || null, areas: areaCount(areas) === 0 ? null : areas, states: stateCount(states) === 0 && !states.tags?.length ? null : states, tomorrowNote: tomorrow || null, ...(diary === undefined ? {} : { diary }) };
   // 약속: 폼에 없으면(undefined) 건드리지 않는다. 빈 값이면 null. 목록 밖의 값은 거부
   if (raw.promise === undefined) return { ok: true, value };
   const promiseRaw = typeof raw.promise === "string" ? raw.promise.trim() : "";

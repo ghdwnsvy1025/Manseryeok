@@ -26,6 +26,8 @@ export interface EntryRow {
   tomorrow_note?: string | null;
   /** 오늘 있었던 일 (0007_entry_states.sql). 이전 기록·열 적용 전이면 null/undefined */
   states?: States | null;
+  /** 명세 77: 일기 창의 일기 (0009_entry_diary.sql). 이전 기록·열 적용 전이면 null/undefined */
+  diary?: string | null;
 }
 
 export interface SajuProfileRow {
@@ -66,7 +68,9 @@ const ENTRY_COLUMNS_V3 = `${ENTRY_COLUMNS_LEGACY}, promise, promise_text`;
 /** 0005_entry_areas.sql 적용 뒤. 적용 전이면 V3 → LEGACY 순으로 다시 시도한다 */
 const ENTRY_COLUMNS_V5 = `${ENTRY_COLUMNS_V3}, areas, tomorrow_note`;
 /** 0007_entry_states.sql 적용 뒤. 적용 전이면 V5 → V3 → LEGACY 순으로 다시 시도한다 */
-const ENTRY_COLUMNS = `${ENTRY_COLUMNS_V5}, states`;
+const ENTRY_COLUMNS_V7 = `${ENTRY_COLUMNS_V5}, states`;
+/** 명세 77: 0009_entry_diary.sql 적용 뒤. 적용 전이면 V7 → V5 → V3 → LEGACY 순으로 다시 시도한다 */
+const ENTRY_COLUMNS = `${ENTRY_COLUMNS_V7}, diary`;
 const PROFILE_COLUMNS =
   "id, name, gender, calendar, is_leap_month, birth_year, birth_month, birth_day, birth_hour, birth_minute, city, pillars, engine_version";
 
@@ -228,6 +232,7 @@ export async function markLinkPrompted(sb: SupabaseClient, userId: string, nextC
 export async function getEntry(sb: SupabaseClient, userId: string, date: string): Promise<EntryRow | null> {
   const q = (cols: string) => sb.from("night_entries").select(cols).eq("user_id", userId).eq("entry_date", date).maybeSingle();
   let { data, error } = await q(ENTRY_COLUMNS);
+  if (error && isMissingColumnError(error)) ({ data, error } = await q(ENTRY_COLUMNS_V7));
   if (error && isMissingColumnError(error)) ({ data, error } = await q(ENTRY_COLUMNS_V5));
   if (error && isMissingColumnError(error)) ({ data, error } = await q(ENTRY_COLUMNS_V3));
   if (error && isMissingColumnError(error)) ({ data, error } = await q(ENTRY_COLUMNS_LEGACY));
@@ -239,6 +244,7 @@ export async function listEntries(sb: SupabaseClient, userId: string, limit = 30
   const q = (cols: string) =>
     sb.from("night_entries").select(cols).eq("user_id", userId).order("entry_date", { ascending: false }).limit(limit);
   let { data, error } = await q(ENTRY_COLUMNS);
+  if (error && isMissingColumnError(error)) ({ data, error } = await q(ENTRY_COLUMNS_V7));
   if (error && isMissingColumnError(error)) ({ data, error } = await q(ENTRY_COLUMNS_V5));
   if (error && isMissingColumnError(error)) ({ data, error } = await q(ENTRY_COLUMNS_V3));
   if (error && isMissingColumnError(error)) ({ data, error } = await q(ENTRY_COLUMNS_LEGACY));
@@ -252,6 +258,7 @@ export async function listEntriesInMonth(sb: SupabaseClient, userId: string, ym:
   const q = (cols: string) =>
     sb.from("night_entries").select(cols).eq("user_id", userId).gte("entry_date", from).lt("entry_date", toExclusive).order("entry_date", { ascending: true });
   let { data, error } = await q(ENTRY_COLUMNS);
+  if (error && isMissingColumnError(error)) ({ data, error } = await q(ENTRY_COLUMNS_V7));
   if (error && isMissingColumnError(error)) ({ data, error } = await q(ENTRY_COLUMNS_V5));
   if (error && isMissingColumnError(error)) ({ data, error } = await q(ENTRY_COLUMNS_V3));
   if (error && isMissingColumnError(error)) ({ data, error } = await q(ENTRY_COLUMNS_LEGACY));
@@ -286,8 +293,16 @@ export async function saveEntry(sb: SupabaseClient, userId: string, input: Entry
   // 영역 점수도 폼이 보냈을 때만(2026-11-20부터 쓰기 화면에 없다, 명세 51) — 안 보냈으면(null) 지난 값을 그대로 둔다
   const areas = input.areas === null ? {} : { areas: input.areas };
   const v5 = { ...base, ...promise, ...areas, tomorrow_note: input.tomorrowNote };
-  let { error } = await upsert({ ...v5, states: input.states });
+  // 명세 77: 일기는 폼이 보냈을 때만(옛 토스 묶음은 안 보낸다) — 안 보냈으면 지난 값을 그대로 둔다
+  const diary = input.diary === undefined ? {} : { diary: input.diary };
+  let { error } = await upsert({ ...v5, states: input.states, ...diary });
   if (!error) return;
+  // 0009 적용 전: 일기 열만 빼고 다시 저장. 다만 적은 일기가 있으면 버리지 않고 저장을 실패로 돌린다(폼에 글이 남는다)
+  if (isMissingColumnError(error) && "diary" in diary) {
+    if (input.diary) fail("일기 저장", error);
+    ({ error } = await upsert({ ...v5, states: input.states }));
+    if (!error) return;
+  }
   // 0007 적용 전: 상태 열만 빼고 다시 저장 (상태값만 버려진다)
   if (isMissingColumnError(error)) {
     ({ error } = await upsert(v5));

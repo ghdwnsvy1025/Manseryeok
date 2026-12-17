@@ -26,7 +26,7 @@ export function profileViewOf(row: Pick<SajuProfileRow, "name" | "gender" | "cal
   };
 }
 
-export function entryViewOf(row: Pick<EntryRow, "entry_date" | "happiness" | "moods" | "note" | "states" | "tomorrow_note">): EntryView {
+export function entryViewOf(row: Pick<EntryRow, "entry_date" | "happiness" | "moods" | "note" | "states" | "tomorrow_note" | "diary">): EntryView {
   return {
     date: row.entry_date,
     happiness: row.happiness,
@@ -34,5 +34,6 @@ export function entryViewOf(row: Pick<EntryRow, "entry_date" | "happiness" | "mo
     note: row.note ?? null,
     states: row.states ?? null,
     tomorrowNote: row.tomorrow_note ?? null,
+    diary: row.diary ?? null,
   };
 }
