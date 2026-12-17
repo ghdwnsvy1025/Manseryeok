@@ -12,7 +12,8 @@ import { dayGanji } from "../ganji";
 import { sajuChart } from "../saju/chart";
 import { bestWorstDays, fortuneAccuracy, growingSeries, habitOf, happinessSeries, monthlySeries, moodTop, nextUnlock, streakOf, type PickedDay } from "../stats/extra";
 import { forecastWindow, type ForecastDay } from "../stats/forecast";
-import { byBranch, byElement, byStem, ganjiGrid, highlights, rowProgressOf } from "../stats/ganji";
+import { albumRoundOf, byBranch, byElement, byStem, ganjiGrid, highlights, rowProgressOf } from "../stats/ganji";
+import { eventOfDate } from "../stats/events";
 import { termBoardOf, termProgressOf } from "../stats/jeolgi";
 import { forecastVersus, happyWhen, INSIGHT_UNLOCK_DAYS } from "../stats/insight";
 import { stateByGlyph } from "../stats/states";
@@ -115,6 +116,7 @@ export function meViewOf(input: MeViewInput): MeView {
       unlockLeft: INSIGHT_UNLOCK_DAYS - all.length,
       row: rowProgressOf(cells, savedEntry.day_ganji_index, savedDate),
       term: termProgressOf(dates, savedDate),
+      event: eventOfDate(savedDate) ?? undefined,
     };
   }
 
@@ -125,7 +127,7 @@ export function meViewOf(input: MeViewInput): MeView {
     chart: sajuChart(profile.pillars, birthProfileOf(profile), today),
     forecast: { best: window30.best.map(toForecast), worst: window30.worst.map(toForecast), marks },
     calendar: { month: calMonth, days: calDays },
-    grid: { cells, todayIndex: dayGanji(today).index, filled: cells.filter((c) => c.n > 0).length },
+    grid: { cells, todayIndex: dayGanji(today).index, filled: cells.filter((c) => c.n > 0).length, round: albumRoundOf(cells) },
     terms: termBoardOf(dates, today),
     stats: {
       highlights: highlights(all),

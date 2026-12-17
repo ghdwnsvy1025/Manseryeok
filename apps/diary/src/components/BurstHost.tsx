@@ -18,6 +18,8 @@ export function BurstHost() {
     if (!s || !s.celebrateRow || !row || trackedRow.current === s.id) return;
     trackedRow.current = s.id;
     track("album_row_done", { row: row.row + 1, rows_done: row.rowsDone });
+    // 명세 72: 그 줄로 판(60칸)이 다 찼으면 한 번 더
+    if (row.boardDone) track("album_full", { round: row.round ?? 1 });
   }, [s, row]);
   // 명세 70: 절기 도장을 받은 저장 — 이용 기록 한 번(이름표에 "day"가 들어가면 이용 기록이 지우므로 count)
   const trackedTerm = useRef<number | null>(null);
@@ -27,6 +29,14 @@ export function BurstHost() {
     trackedTerm.current = s.id;
     track("jeolgi_stamp_done", { term: term.name, count: term.count });
   }, [s, term]);
+  // 명세 71: 행사 날(입춘 · 설날) 도장 — 이용 기록 한 번
+  const trackedEvent = useRef<number | null>(null);
+  const event = s?.extra?.event ?? null;
+  useEffect(() => {
+    if (!s || !s.celebrateEvent || !event || trackedEvent.current === s.id) return;
+    trackedEvent.current = s.id;
+    track("event_stamp_done", { event: event.key });
+  }, [s, event]);
   if (!s || s.closed) return null;
   return (
     <SaveBurst
@@ -42,6 +52,8 @@ export function BurstHost() {
       celebrateRow={s.celebrateRow}
       term={term}
       celebrateTerm={s.celebrateTerm}
+      event={event}
+      celebrateEvent={s.celebrateEvent}
       waiting={!s.extra}
       signature={`host:${s.at}:${s.id}`}
       onClose={() => closeSaveBurst(s.id)}

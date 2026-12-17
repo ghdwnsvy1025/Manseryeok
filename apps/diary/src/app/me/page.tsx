@@ -35,7 +35,9 @@ import { MonthCalendar, type DayInfo } from "@/components/MonthCalendar";
 import { buildMonth, resolveMonth } from "@/lib/calendar";
 import { addDays, formatKoreanDate, parseYmd, relativeDayWord } from "@/lib/time";
 import { dayGanji } from "@/lib/ganji";
-import { byBranch, byElement, byStem, ganjiGrid, highlights, rowProgressOf } from "@/lib/stats/ganji";
+import { albumRoundOf, byBranch, byElement, byStem, ganjiGrid, highlights, rowProgressOf } from "@/lib/stats/ganji";
+import { eventOfDate } from "@/lib/stats/events";
+import { roundWord } from "@/lib/stats/round-word";
 import { todayKST } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -154,6 +156,8 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
   const chart = sajuChart(profile.pillars, birthProfileOf(profile), today);
   // v3.10: 오늘 화면에서 뺀 "기록 N일째"를 여기로. 60칸 중 채운 칸 = 기록이 1건 이상인 간지 수
   const filledCells = cells.filter((c) => c.n > 0).length;
+  // 명세 72: 60칸을 다 모은 뒤에는 같은 판의 두 바퀴째 — 머리 숫자도 그 바퀴로
+  const album = albumRoundOf(cells);
   // 명세 47 기록 한 줄에 쓰는 "이번 달 N일" — 전에는 StatsSummary에 넘기는 자리에서 바로 불렀다(같은 habitOf, 한 번만 부르게 올렸다)
   const habit = habitOf(all, today);
 
@@ -178,6 +182,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
             recentHappiness,
             row: rowProgressOf(cells, burstEntry.day_ganji_index, savedDate),
             term: termProgressOf(entryDates, savedDate),
+            event: eventOfDate(savedDate),
           }}
           signature={`${savedDate}|${at ?? ""}|${burstEntry.happiness}|${burstEntry.moods.join(",")}|${burstEntry.note ?? ""}|${burstEntry.promise ?? ""}`}
         />
@@ -259,11 +264,12 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
             {/* 명세 47: 모은 카드 수는 머리에서 격자 보기 머리로 */}
             <dl className="kv">
               <div className="kv__row">
-                <dt>모은 카드</dt>
+                {/* 명세 72: 60칸을 다 모은 뒤에는 "두 바퀴째 N / 60칸" */}
+                <dt>{album.round >= 2 ? roundWord(album.round) : "모은 카드"}</dt>
                 <dd>
-                  {filledCells} / 60장
+                  {album.round >= 2 ? `${album.filled} / 60칸` : `${filledCells} / 60장`}
                   <span className="kv__bar" aria-hidden>
-                    <span style={{ width: `${(filledCells / 60) * 100}%` }} />
+                    <span style={{ width: `${((album.round >= 2 ? album.filled : filledCells) / 60) * 100}%` }} />
                   </span>
                   {/* 명세 51: 60갑자 보기에도 전체 목록으로 가는 글자 버튼 */}
                   <DayListButton />

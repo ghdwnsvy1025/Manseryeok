@@ -373,7 +373,10 @@ describe("today", () => {
     expect(body.entry).toEqual({ date: TODAY, happiness: 8, moods: ["기쁨"], note: "오늘", states: { pace: 1 }, tomorrowNote: null });
     expect(body.yesterdayNote).toBe("내일은 산책");
     // 명세 70: 칩은 절기 다섯 칸 — 내 기록(오늘 · 어제)만 센다
-    expect(body.news).toEqual({ sameGanjiTimes: 1, metCards: 2, streak: 2, term: { name: "소설", from: "2026-11-22", to: "2026-12-06", count: 2, need: 5, done: false, justDone: false } });
+    // 명세 72: 모은 카드 판의 바퀴(첫 판, 두 칸)
+    expect(body.news).toEqual({ sameGanjiTimes: 1, metCards: 2, streak: 2, term: { name: "소설", from: "2026-11-22", to: "2026-12-06", count: 2, need: 5, done: false, justDone: false }, round: { round: 1, filled: 2 } });
+    // 명세 73: 오늘 이미 썼으니 예고 띠지는 없다
+    expect(body.cue).toBeNull();
     expect(body.gap).toBeNull();
     expect(JSON.stringify(body)).not.toContain("남의 오늘");
   });

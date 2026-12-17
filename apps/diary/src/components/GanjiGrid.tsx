@@ -1,6 +1,7 @@
 import { GanjiCellButton } from "@/components/GanjiSheet";
 import { STEMS, STEM_META, type StemHanja } from "@saju/engine";
-import { fullRows, type GanjiCell } from "@/lib/stats/ganji";
+import { albumRoundOf, fullRows, type GanjiCell } from "@/lib/stats/ganji";
+import { roundWord } from "@/lib/stats/round-word";
 import { characterOfGanji } from "@/lib/character";
 
 interface Props {
@@ -25,7 +26,9 @@ interface Props {
 export function GanjiGrid({ cells, selected, todayIndex, basePath, pickedEntries = [] }: Props) {
   void selected; void basePath; void pickedEntries; // 명세 51: 칸을 누르면 간지 낱장 — 서버가 고른 칸 · 그 날 목록은 더 쓰지 않는다(부르는 쪽 호환으로 받기만 한다)
   // 명세 69: 다 찬 줄(이어진 열흘). 줄 수는 격자에서 그대로 온다(6)
-  const rows = fullRows(cells);
+  // 명세 72: 60칸을 다 모은 뒤에는 같은 판의 두 바퀴째 — 칸 · 줄 인장은 지금 바퀴로 본다(첫 판이면 지금과 같다)
+  const album = albumRoundOf(cells);
+  const rows = fullRows(cells, album.round);
   return (
     // 좌우 여백을 화면 가장자리까지 줄여 칸이 36px 이상 (375px 기준 36.6px). 칸 사이 1px
     <div className="-mx-5">
@@ -37,7 +40,7 @@ export function GanjiGrid({ cells, selected, todayIndex, basePath, pickedEntries
       </div>
       {/* 명세 69: 다 찬 줄 표시는 칸 위에 얹는 겹(.board-rows) — 칸 크기 · 칸 수는 그대로다 */}
       <div className="board-rows">
-      <ol className="grid grid-cols-10 gap-px" aria-label="60갑자별 내 행복도">
+      <ol className="grid grid-cols-10 gap-px" aria-label="60갑자별 내 행복도" data-round={album.round}>
         {cells.map((c) => {
           const isToday = c.index === todayIndex;
           // 1~10 → 0.35~1.0. 기록이 없으면 금 테두리 없음
@@ -50,6 +53,8 @@ export function GanjiGrid({ cells, selected, todayIndex, basePath, pickedEntries
                 index={c.index}
                 aria-label={`${c.ko}일 ${c.n ? `${c.n}번, 평균 ${c.mean}` : "기록 없음"}`}
                 data-today={isToday ? "" : undefined}
+                // 명세 72: 지난 바퀴에 모았지만 이번 바퀴에는 아직인 칸(얼굴은 그대로, 디자이너가 옅게)
+                data-before={c.n > 0 && c.n < album.round ? "" : undefined}
                 data-el={el}
                 className={`flex aspect-square w-full items-center justify-center rounded-[18%] ${c.n ? "album-cell" : "board-cell"}`}
                 style={{ "--ink": ink } as React.CSSProperties}
@@ -66,12 +71,30 @@ export function GanjiGrid({ cells, selected, todayIndex, basePath, pickedEntries
         })}
       </ol>
         {rows.map((full, r) =>
-          full ? <span key={r} className="board-row-done" role="img" aria-label={`${r + 1}번째 줄 열 칸을 다 채웠어요`} style={{ "--r": r, "--rows": rows.length } as React.CSSProperties} /> : null,
+          full ? (
+            <span
+              key={r}
+              className="board-row-done"
+              role="img"
+              aria-label={`${album.round >= 2 ? `${roundWord(album.round)} ` : ""}${r + 1}번째 줄 열 칸을 다 채웠어요`}
+              data-round={album.round >= 2 ? album.round : undefined}
+              style={{ "--r": r, "--rows": rows.length } as React.CSSProperties}
+            />
+          ) : null,
         )}
       </div>
 
       {/* 명세 51: 격자 아래 상세는 없다 — 칸을 누르면 간지 낱장(GanjiSheet)이 뜬다 */}
       {/* 2026-12-16 주인 "한줄은 어떻게 채우는 거야??" → 줄 채우는 법을 한 줄로(명세 69) */}
+      {/* 명세 72: 두 바퀴째부터 한 줄 더 */}
+      {album.round >= 2 ? (
+        <p className="board-round mx-5 mt-3 text-[15px] text-ink">
+          60칸을 다 모았어요. 지금은 {roundWord(album.round)} {album.filled} / 60칸이에요.
+        </p>
+      ) : album.filled === 60 ? (
+        // 명세 72: 판을 막 다 채운 날 — 다음 도장부터 두 바퀴째
+        <p className="board-round mx-5 mt-3 text-[15px] text-ink">60칸을 다 모았어요. 다음 기록부터 두 바퀴째 도장이 찍혀요.</p>
+      ) : null}
       <p className="mx-5 mt-3 text-[15px] text-muted">
         가로 한 줄은 이어진 열흘이에요. 열흘을 다 쓰면 줄 끝에 인장이 찍혀요. 빠진 날은 달력의 + 칸에서 채울 수 있어요.
       </p>

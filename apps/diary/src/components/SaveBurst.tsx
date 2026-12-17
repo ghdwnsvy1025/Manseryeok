@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import type { RowProgress } from "@/lib/stats/ganji";
 import type { TermProgress } from "@/lib/stats/jeolgi";
+import type { DayEvent } from "@/lib/stats/events";
+import { roundWord } from "@/lib/stats/round-word";
 import { dayRangeWord } from "@/lib/time";
 
 interface Props {
@@ -52,6 +54,10 @@ interface Props {
   term?: TermProgress | null;
   /** 명세 70: 이 저장으로 그 절기의 다섯째 날이 찼고 이 기기에서 처음 — "○○ 도장을 받았어요" + 절기 이름 인장 */
   celebrateTerm?: boolean;
+  /** 명세 71: 저장한 날이 행사 날(입춘 · 설날)이면 그 행사(늦은 줄). 팡은 celebrateEvent일 때만 그린다 */
+  event?: DayEvent | null;
+  /** 명세 71: 그 행사 날을 이 기기에서 처음 축하한다 */
+  celebrateEvent?: boolean;
   /**
    * save 모드: 닫힘(확인 → 0.2초)이 끝나면 부른다. 주면 주소 꼬리 떼기 · 달력으로 내려가기를 하지 않는다 — 부른 쪽(BurstHost → 나 화면 BurstLanding)이 한다.
    * 안 주면 전처럼 이 조각이 직접 한다
@@ -103,11 +109,11 @@ function Bit({ kind, box, size, dx, dy, rot }: { kind: "paper" | "gold"; box: [n
  * v3.6: 자동으로 닫히지 않고 "확인" 금색 버튼으로만 닫힌다(바깥 탭 무시). 설명 한 줄(행복도·간지·약속 지킴). reduced-motion이면 팡·흩날림 없이 카드만.
  * 오늘 화면(/?saved=날짜)에서 한 번만 뜬다. 저장 자체는 서버 액션이 끝낸 뒤라 성공이 보장된다.
  */
-export function SaveBurst({ ganjiKo, ganjiHanja, cardSrc, characterSrc, happiness, signature = "", kept = false, mode = "save", when = "오늘", unlockLeft, waiting = false, row = null, celebrateRow = false, term = null, celebrateTerm = false, onClose }: Props) {
+export function SaveBurst({ ganjiKo, ganjiHanja, cardSrc, characterSrc, happiness, signature = "", kept = false, mode = "save", when = "오늘", unlockLeft, waiting = false, row = null, celebrateRow = false, term = null, celebrateTerm = false, event = null, celebrateEvent = false, onClose }: Props) {
   const [phase, setPhase] = useState<"hidden" | "open" | "closing">("hidden");
   // 명세 68: 처음 그릴 때 있던 줄. 그 뒤에 생긴 줄은 data-late(디자이너가 짧게 나타나게). 명세 69: 지난 도장 점 자리는 줄 진척(row)이 맡는다
   // 2026-12-17 주인: 팡의 "오늘 운세" 한 줄(명세 65)은 오늘 탭 운세 카드와 겹쳐 뺐다 — 그 자리에 절기 도장(명세 70, 받은 날만)
-  const [atOpen] = useState(() => ({ unlock: unlockLeft !== undefined && unlockLeft >= 0, row: Boolean(row), term: Boolean(term && celebrateTerm) }));
+  const [atOpen] = useState(() => ({ unlock: unlockLeft !== undefined && unlockLeft >= 0, row: Boolean(row), term: Boolean(term && celebrateTerm), event: Boolean(event && celebrateEvent) }));
   const late = (had: boolean) => (had ? undefined : "");
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -216,6 +222,9 @@ export function SaveBurst({ ganjiKo, ganjiHanja, cardSrc, characterSrc, happines
   const rowFull = row !== null && row.filled.length > 0 && row.filled.every(Boolean);
   // 2026-12-16 주인 "한줄은 어떻게 채우는 거야??": 한 줄이 어느 열흘인지 날짜로 — "12월 16일 ~ 25일 열흘 · 8 / 10"
   const rowRange = row?.from && row.to ? dayRangeWord(row.from, row.to) : null;
+  // 명세 72: 두 바퀴째부터 줄 · 판 축하 글에 바퀴를 붙인다("두 바퀴째 한 줄을 다 채웠어요")
+  const roundTag = row && (row.round ?? 1) >= 2 ? `${roundWord(row.round ?? 1)} ` : "";
+  const boardLine = roundTag ? `${roundTag}판을 다 채웠어요` : "60칸 판을 다 채웠어요";
   const rowDust = GOLD_BITS.map((box, i) => {
     const angle = (i / GOLD_BITS.length) * Math.PI * 2 + (i % 2 ? 0.3 : -0.2);
     const dist = 78 + (i % 3) * 22;
@@ -287,14 +296,20 @@ export function SaveBurst({ ganjiKo, ganjiHanja, cardSrc, characterSrc, happines
           className="burst-row"
           role="img"
           aria-label={
-            rowFull && celebrateRow
-              ? `${rowRange ? `${rowRange} ` : ""}열흘 한 줄을 다 채웠어요`
+            rowFull && celebrateRow && row.boardDone
+              ? boardLine
+              : rowFull && celebrateRow
+              ? `${rowRange ? `${rowRange} ` : ""}${roundTag}열흘 한 줄을 다 채웠어요`
               : rowRange
                 ? `${rowRange} 열흘 중 ${rowCount}칸을 모았어요`
                 : `이 줄 열 칸 중 ${rowCount}칸`
           }
           data-full={rowFull ? "" : undefined}
           data-celebrate={rowFull && celebrateRow ? "" : undefined}
+          // 명세 72: 이 저장으로 60칸 판이 다 찼다 — 줄 아래에 여섯 줄 인장이 한 줄로(디자이너, .burst-row__board)
+          data-board={rowFull && celebrateRow && row.boardDone ? "" : undefined}
+          // 명세 72: 두 바퀴째부터 다 찬 줄의 끝 인장이 둘(도장판과 같은 말)
+          data-round={(row.round ?? 1) >= 2 ? row.round : undefined}
           data-late={late(atOpen.row)}
         >
           {/* 줄을 다 채운 첫 순간에만: 팡의 금빛 가루 여덟 조각을 한 번 더 (같은 조각, 줄에서 퍼진다) */}
@@ -304,8 +319,20 @@ export function SaveBurst({ ganjiKo, ganjiHanja, cardSrc, characterSrc, happines
               <span key={i} className="burst-row__cell" data-on={on || i === row.col ? "" : undefined} data-just={i === row.col ? "" : undefined} />
             ))}
           </span>
+          {/* 명세 72: 판을 다 채운 저장 — 도장판 여섯 줄의 끝 인장을 한 줄로(왼쪽부터 하나씩 찍힌다). 두 바퀴째 판이면 인장이 두 겹(data-round) */}
+          {rowFull && celebrateRow && row.boardDone && (
+            <span className="burst-row__board" aria-hidden data-round={(row.round ?? 1) >= 2 ? row.round : undefined}>
+              {Array.from({ length: 6 }, (_, i) => (
+                <span key={i} style={{ "--i": i } as CSSProperties} />
+              ))}
+            </span>
+          )}
           <span className="burst-row__text" aria-hidden>
-            {rowFull && celebrateRow ? "한 줄을 다 채웠어요" : rowRange ? `${rowRange} 열흘 · ${rowCount} / 10` : `이 줄 ${rowCount} / 10`}
+            {rowFull && celebrateRow && row.boardDone
+              ? boardLine
+              : rowFull && celebrateRow
+                ? `${roundTag}한 줄을 다 채웠어요`
+                : rowRange ? `${rowRange} 열흘 · ${rowCount} / 10` : `이 줄 ${rowCount} / 10`}
           </span>
         </div>
       )}
@@ -340,6 +367,17 @@ export function SaveBurst({ ganjiKo, ganjiHanja, cardSrc, characterSrc, happines
               {term.name}
             </span>
             <span className="burst-term__text">{term.name} 도장을 받았어요</span>
+          </span>
+        )}
+        {/* 명세 71: 행사 날(입춘 · 설날) 기록에만 — 행사 이름 인장 + 한 줄. 입춘은 그날 시작하는 해의 첫 도장. 모양은 디자이너(.burst-event) */}
+        {event && celebrateEvent && (
+          <span className="burst-event" data-event={event.key} data-late={late(atOpen.event)}>
+            {/* 금빛 가루는 한 번 — 같은 저장으로 줄(명세 69)이나 절기(명세 70)가 찼으면 그쪽 가루만 */}
+            {!(rowFull && celebrateRow) && !(term && celebrateTerm) && rowDust.map((b, i) => <Bit key={i} {...b} />)}
+            <span className="burst-event__seal" aria-hidden>
+              {event.name}
+            </span>
+            <span className="burst-event__text">{event.key === "ipchun" && event.yearKo ? `${event.yearKo}년 첫 도장을 찍었어요` : `${event.name} 도장을 찍었어요`}</span>
           </span>
         )}
         {/* 명세 65: 첫 주 안내 — "예상은 맞았을까?"(기록 7일)까지 남은 날 */}

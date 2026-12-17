@@ -11261,3 +11261,260 @@ main > form > .card-frame > p.text-\[13px\] > a {
   color: var(--color-muted);
   word-break: keep-all;
 }
+
+/* ── v3.72 명세 71 · 72 · 73: 행사 도장 · 두 바퀴째 · 오늘 칸 예고 ─────────────────────────────────
+   6판 세 명세가 한 블록. 재료는 명세 69 · 70의 것 그대로(seal-collected 테 · stamp-inked-ink · stamp-inked-red · tag-strip-paper) — 새 그림 · 새 토큰 · 새 keyframe 없음.
+   겹의 말 둘: **행사 인장 = 인주 테 안에 가는 선 한 줄 더**(절기 인장과 같은 집안의 다른 하나), **두 바퀴째 = 금빛 줄 인장이 둘**(나란히 겹쳐 찍힌 두 번).
+   칸 테두리는 건드리지 않는다. 금빛 면은 여전히 "확인" 하나, 인주는 인장에만 */
+
+/* ── 명세 71: 행사 인장(입춘 · 설날) — 절기 인장(명세 70)과 같은 테 + 안쪽 1px 선 */
+.burst-event__seal,
+.term-board__event[data-done] .term-board__event-name {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--color-seal);
+  border-radius: 2px;
+  font-family: var(--font-serif);
+  line-height: 1;
+  color: var(--color-el-fire-ink);
+  opacity: 1;
+  white-space: nowrap;
+}
+.burst-event__seal::after,
+.term-board__event[data-done] .term-board__event-name::after {
+  content: "";
+  position: absolute;
+  inset: var(--seal-in, 2.5px);
+  border: 1px solid color-mix(in srgb, var(--color-seal) 75%, transparent);
+  border-radius: 1px;
+  pointer-events: none;
+}
+@supports (mask-composite: subtract) or (-webkit-mask-composite: source-out) {
+  .burst-event__seal,
+  .term-board__event[data-done] .term-board__event-name {
+    border-color: transparent;
+  }
+  .burst-event__seal::before,
+  .term-board__event[data-done] .term-board__event-name::before {
+    content: "";
+    position: absolute;
+    inset: -1.5px;
+    background: var(--color-seal);
+    -webkit-mask:
+      url("/ui/seal-collected-clean.png") center / 100% 100% no-repeat,
+      linear-gradient(#000 0 0) center / 80% 80% no-repeat;
+    mask:
+      url("/ui/seal-collected-clean.png") center / 100% 100% no-repeat,
+      linear-gradient(#000 0 0) center / 80% 80% no-repeat;
+    -webkit-mask-composite: source-out;
+    mask-composite: subtract;
+  }
+}
+
+/* 1. 저장 팡: 행사 날 기록에만. 절기 인장(38px · 22px)보다 한 단계 큰 46px · 24px + 안쪽 선 → 한눈에 다른 하나.
+      한 번 꾹(row-stamp-in), 아래 15px 굵게 한 줄. 높이 12 + 46 + 6 + 20 = 84px */
+.burst-event {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 12px;
+}
+.burst-event[data-late] {
+  animation: saved-in 200ms ease-out both;
+}
+.burst-event__seal {
+  --seal-in: 3.5px;
+  height: 46px;
+  padding: 0 13px;
+  font-size: 24px;
+  animation: row-stamp-in 160ms ease-out 480ms both;
+}
+.burst-event[data-late] .burst-event__seal {
+  animation-delay: 200ms;
+}
+.burst-event__text {
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+  color: var(--color-ink);
+  word-break: keep-all;
+}
+/* 금빛 가루는 한 번 — 줄 · 절기 쪽에 이미 있으면 여기엔 없다(SaveBurst) */
+.burst-event > .burst-bit {
+  top: 35px;
+  opacity: 0;
+  animation-delay: 620ms;
+  animation-fill-mode: forwards;
+}
+.burst-event[data-late] > .burst-bit {
+  animation-delay: 340ms;
+}
+
+/* 2. 나 탭 절기 도장판 아래 행사 칸(0~2개): 24칸과 섞이지 않게 12px 띄운 한 줄, 왼쪽부터.
+      칸 = 녹갈 1px 테 하나 40px, 안에 이름 송명 15px + 날짜 13px. 앞날 = 흐린 이름, 받은 칸 = 이름이 행사 인장 28px. 움직이지 않는다 */
+.term-board__events {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.term-board__event {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-frame) 45%, transparent);
+  white-space: nowrap;
+}
+.term-board__event-name {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  line-height: 1;
+  color: var(--color-muted);
+  opacity: 0.8;
+}
+.term-board__event-date {
+  font-size: 13px;
+  line-height: 1;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+.term-board__event[data-done] {
+  padding-left: 7px;
+}
+.term-board__event[data-done] .term-board__event-name {
+  height: 28px;
+  padding: 0 7px;
+}
+.term-board__event[data-done] .term-board__event-date {
+  color: var(--color-ink);
+}
+.term-board__rule + .term-board__rule {
+  margin-top: 2px;
+}
+
+/* ── 명세 72: 두 바퀴째 */
+/* 1. 도장판의 물러난 칸(지난 바퀴에 모았고 이번 바퀴엔 아직): 얼굴만 옅게 · 색을 반쯤 뺀다. 칸 면 · 금 테는 그대로라 빈 도장 자리와 갈린다 */
+.album-cell[data-before] .album-cell__img {
+  opacity: 0.4;
+  filter: grayscale(0.55);
+}
+/* 2. 두 바퀴째 다 찬 줄: 줄 끝 인장이 둘(9px 비껴 겹친다, 폭 22px). 선은 첫 판과 같은 한 줄 */
+.board-row-done[data-round]::before,
+.board-row-done[data-round]::after {
+  width: 22px;
+}
+.burst-row[data-round][data-full] .burst-row__cells::after {
+  width: 27px;
+}
+.board-row-done[data-round]::after,
+.burst-row[data-round][data-full] .burst-row__cells::after,
+.burst-row__board[data-round] > span {
+  -webkit-mask:
+    url("/ui/seal-collected-clean.png") left center / auto 100% no-repeat,
+    url("/ui/seal-collected-clean.png") right center / auto 100% no-repeat;
+  mask:
+    url("/ui/seal-collected-clean.png") left center / auto 100% no-repeat,
+    url("/ui/seal-collected-clean.png") right center / auto 100% no-repeat;
+}
+/* 3. 저장 팡 — 판을 다 채운 저장: 열 칸 아래에 도장판 여섯 줄의 끝 인장이 한 줄로, 왼쪽부터 하나씩 찍힌다(50ms 간격, 줄 축하 길이 안).
+      글은 17px 굵게 "60칸 판을 다 채웠어요". 이 날만 줄 묶음이 60 → 90px */
+.burst-row__board {
+  display: flex;
+  gap: 6px;
+  margin-top: 9px;
+}
+.burst-row__board > span {
+  width: 16px;
+  height: 16px;
+  background: var(--row-gold);
+  -webkit-mask: url("/ui/seal-collected-clean.png") center / 100% 100% no-repeat;
+  mask: url("/ui/seal-collected-clean.png") center / 100% 100% no-repeat;
+  animation: row-stamp-in 160ms ease-out both;
+  animation-delay: calc(640ms + var(--i, 0) * 50ms);
+}
+.burst-row__board[data-round] > span {
+  width: 27px;
+}
+.burst-row[data-late] .burst-row__board > span {
+  animation-delay: calc(360ms + var(--i, 0) * 50ms);
+}
+.burst-row[data-board] .burst-row__text {
+  margin-top: 7px;
+  font-size: 17px;
+  line-height: 22px;
+}
+/* 가루는 여섯 인장이 다 찍힌 뒤에 */
+.burst-row[data-board] > .burst-bit {
+  animation-delay: 1000ms;
+}
+.burst-row[data-board][data-late] > .burst-bit {
+  animation-delay: 720ms;
+}
+
+/* ── 명세 73: 오늘 칸 예고 — 오늘 얼굴 라벨 아래 종이 띠지 하나(tag-strip-paper, 그래프 칩과 같은 재료) 24px · 13px.
+      라벨 폭 108px을 넘는 글("두 바퀴째 새 칸")이 머리 가운데 축을 밀지 않게 좌우로 20px씩 넘쳐 놓인다. 누르는 것이 아니다. 움직이지 않는다.
+      무게는 색 면이 아니라 앞의 작은 점과 글자 굵기로: 행사 · 판 마지막 · 줄 마지막 = 인주 인장 점 + 굵게 / 절기 다섯째 = 먹 도장 점 / 새 칸 = 빈 도장 자리 점 / 이미 만난 카드 = 점 없이 흐린 글자 */
+.today-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  margin: -2px -20px 0;
+  padding: 0 1px;
+  border-style: solid;
+  border-width: 0 9px;
+  border-image: url("/ui/tag-strip-paper-clean.webp") 0 44 fill / 0 9px / 0 stretch;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--color-ink);
+  white-space: nowrap;
+}
+.today-cue::before {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
+}
+.today-cue[data-kind="event"],
+.today-cue[data-kind="board_last"],
+.today-cue[data-kind="row_last"] {
+  font-weight: 700;
+}
+.today-cue[data-kind="event"]::before,
+.today-cue[data-kind="board_last"]::before,
+.today-cue[data-kind="row_last"]::before {
+  background: var(--color-seal);
+  -webkit-mask: url("/ui/seal-collected-clean.png") center / 100% 100% no-repeat;
+  mask: url("/ui/seal-collected-clean.png") center / 100% 100% no-repeat;
+}
+.today-cue[data-kind="term_fifth"]::before {
+  background: url("/ui/stamp-inked-ink-clean.png") center / contain no-repeat;
+}
+.today-cue[data-kind="new"]::before {
+  border: 1px solid color-mix(in srgb, var(--color-frame) 75%, transparent);
+  border-radius: 50%;
+}
+.today-cue[data-kind="nth"] {
+  color: var(--color-muted);
+}
+.today-cue[data-kind="nth"]::before {
+  content: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .burst-event[data-late],
+  .burst-event__seal,
+  .burst-row__board > span {
+    animation: none;
+  }
+}

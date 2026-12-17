@@ -4,6 +4,7 @@
 import { solarTermsOfYear } from "@saju/engine";
 import { toKo, yearGanji } from "@saju/core-rules";
 import { addDays } from "../time";
+import { eventCellsOf, type EventCell } from "./events";
 
 /** 한 절기에서 도장을 받는 기록 날 수 */
 export const TERM_NEED = 5;
@@ -48,6 +49,8 @@ export interface TermBoard {
   cells: TermCell[];
   /** 받은 도장 수 */
   done: number;
+  /** 명세 71: 이 해의 행사 날(입춘 · 설날) — 받은 것과 아직 오지 않은 것만(지나간 빈 날은 없다) */
+  events: EventCell[];
 }
 
 const termsOf = (years: number[]) => years.flatMap((y) => solarTermsOfYear(y));
@@ -95,5 +98,6 @@ export function termBoardOf(dates: Iterable<string>, today: string): TermBoard {
     const count = countIn(set, from, to);
     cells.push({ name: t.ko, from, to, count, done: count >= TERM_NEED, now: from <= today && today <= to, future: from > today });
   }
-  return { year, yearKo: toKo(yearGanji(year)), cells, done: cells.filter((c) => c.done).length };
+  const last = cells[cells.length - 1]!;
+  return { year, yearKo: toKo(yearGanji(year)), cells, done: cells.filter((c) => c.done).length, events: eventCellsOf(set, cells[0]!.from, last.to, today) };
 }

@@ -39,7 +39,24 @@ export function TermStamps({ board }: { board: TermBoard }) {
           );
         })}
       </ol>
+      {/* 명세 71: 이 해의 행사 날(입춘 · 설날) — 받은 것과 아직 오지 않은 것만. 그날 기록이 있으면 인장 */}
+      {board.events.length > 0 && (
+        <ul className="term-board__events" aria-label="행사 도장">
+          {board.events.map((e) => (
+            <li key={e.date} className="term-board__event" data-done={e.done ? "" : undefined} data-event={e.key} aria-label={e.done ? `${e.name} 도장을 받았어요` : `${e.name} ${Number(e.date.slice(5, 7))}월 ${Number(e.date.slice(8))}일`}>
+              <span className="term-board__event-name" aria-hidden>
+                {e.name}
+              </span>
+              <span className="term-board__event-date" aria-hidden>
+                {Number(e.date.slice(5, 7))}월 {Number(e.date.slice(8))}일
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
       <p className="term-board__rule">보름마다 아무 날이나 다섯 날 쓰면 절기 도장이 찍혀요.</p>
+      {/* 명세 71: 행사 칸이 있을 때만 규칙 한 줄 더(풀이 · 덕담 아님 — 받는 법만) */}
+      {board.events.length > 0 && <p className="term-board__rule">{board.events.map((e) => e.name).join("과 ")}에 쓰면 그날 도장이 하나 더 찍혀요.</p>}
     </section>
   );
 }

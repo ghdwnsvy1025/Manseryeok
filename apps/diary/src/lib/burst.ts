@@ -13,6 +13,7 @@
 
 import type { RowProgress } from "./stats/ganji";
 import type { TermProgress } from "./stats/jeolgi";
+import type { DayEvent } from "./stats/events";
 
 export interface BurstBase {
   /** 저장한 날 YYYY-MM-DD */
@@ -33,6 +34,8 @@ export interface BurstExtra {
   row: RowProgress | null;
   /** 명세 70: 저장한 날이 든 절기의 진척(lib/stats/jeolgi.ts termProgressOf). 옛 토스 서버면 null */
   term: TermProgress | null;
+  /** 명세 71: 저장한 날이 행사 날(입춘 · 설날)이면 그 행사(lib/stats/events.ts eventOfDate). 아니거나 옛 서버면 null · 없음 */
+  event?: DayEvent | null;
 }
 
 export interface BurstState {
@@ -48,6 +51,8 @@ export interface BurstState {
   celebrateRow: boolean;
   /** 명세 70: 이 저장으로 그 절기의 다섯째 날이 찼고, 이 기기에서 그 절기를 처음 축하한다 */
   celebrateTerm: boolean;
+  /** 명세 71: 이 저장이 행사 날 기록이고, 이 기기에서 그 행사 날을 처음 축하한다 */
+  celebrateEvent: boolean;
 }
 
 /** 폼이 연 팡과 나 화면의 서버 답을 같은 저장으로 보는 시간. 저장 왕복은 대개 몇 초 */
@@ -110,10 +115,16 @@ function celebratesTerm(extra: BurstExtra | null): boolean {
   return Boolean(term?.justDone) && claimOnce(`saju-term-done:${term!.from}`);
 }
 
+/** 명세 71: 행사 도장 축하는 그 행사 날에 한 번만(열쇠 = 그 날짜) */
+function celebratesEvent(base: BurstBase, extra: BurstExtra | null): boolean {
+  const ev = extra?.event;
+  return Boolean(ev && ev.date === base.date) && claimOnce(`saju-event-done:${base.date}`);
+}
+
 /** ① 쓰기 폼: 저장을 누르는 순간. 돌려준 번호로 실패 때 거둔다 */
 export function openSaveBurst(base: BurstBase): number {
   const id = ++seq;
-  set({ id, at: Date.now(), base, extra: null, closed: false, celebrateRow: false, celebrateTerm: false });
+  set({ id, at: Date.now(), base, extra: null, closed: false, celebrateRow: false, celebrateTerm: false, celebrateEvent: false });
   return id;
 }
 
@@ -136,12 +147,19 @@ export function landSaveBurst(base: BurstBase, extra: BurstExtra, key: string): 
   if (s && s.base.date === base.date && Date.now() - s.at < LAND_WINDOW_MS) {
     markSeen(key);
     // 답이 오기 전에 닫았으면 축하를 쓰지 않는다(그 줄 · 그날의 한 번을 남겨 둔다)
-    if (!s.extra) set({ ...s, extra, celebrateRow: !s.closed && celebrates(s.base, extra), celebrateTerm: !s.closed && celebratesTerm(extra) });
+    if (!s.extra)
+      set({
+        ...s,
+        extra,
+        celebrateRow: !s.closed && celebrates(s.base, extra),
+        celebrateTerm: !s.closed && celebratesTerm(extra),
+        celebrateEvent: !s.closed && celebratesEvent(s.base, extra),
+      });
     return;
   }
   if (seen(key)) return;
   markSeen(key);
-  set({ id: ++seq, at: Date.now(), base, extra, closed: false, celebrateRow: celebrates(base, extra), celebrateTerm: celebratesTerm(extra) });
+  set({ id: ++seq, at: Date.now(), base, extra, closed: false, celebrateRow: celebrates(base, extra), celebrateTerm: celebratesTerm(extra), celebrateEvent: celebratesEvent(base, extra) });
 }
 
 /** 시험용: 가게를 비운다 */

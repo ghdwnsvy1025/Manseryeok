@@ -252,6 +252,9 @@ describe("GET /api/toss/me", () => {
         rowsDone: 0,
         from: addDays(TODAY, -(g.index % 10)),
         to: addDays(TODAY, 9 - (g.index % 10)),
+        // 명세 72: 첫 판
+        round: 1,
+        boardDone: false,
       },
       // 명세 70: 저장한 날이 든 절기(소설 11/22 ~ 12/6)에 쓴 날 — 세 기록 모두
       term: { name: "소설", from: "2026-11-22", to: "2026-12-06", count: 3, need: 5, done: false, justDone: false },

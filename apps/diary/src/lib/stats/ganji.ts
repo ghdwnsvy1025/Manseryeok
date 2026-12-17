@@ -99,32 +99,89 @@ export interface RowProgress {
   /** 저장한 날이 든 이번 열흘의 첫날 · 끝날 YYYY-MM-DD (甲일 ~ 癸일). 날짜를 모르면 null — 2026-12-16 주인 "한줄은 어떻게 채우는 거야??" */
   from: string | null;
   to: string | null;
+  /** 명세 72: 이 도장이 든 바퀴(1 = 첫 판, 2 = 두 바퀴째 …). 옛 서버 답에는 없다 → 1로 본다 */
+  round?: number;
+  /** 명세 72: 이번 저장으로 그 바퀴의 60칸이 다 찼다(justFilled이고 여섯 줄이 다 참) */
+  boardDone?: boolean;
 }
 
-/** 줄마다 다 찼는지 (6개, 위에서부터) */
-export function fullRows(cells: GanjiCell[]): boolean[] {
-  const byIndex = new Map(cells.map((c) => [c.index, c.n > 0]));
+/**
+ * 명세 72 두 바퀴째 (2026-12-17 주인 "추천대로" — 6판): 60칸을 다 모은 뒤에는 같은 판에 두 번째 도장을 모은다.
+ * 칸마다 그 간지 날 기록 수(n)가 있다. 다 찬 바퀴 수 = 60칸 가운데 가장 적은 n. 지금 바퀴 = 그 + 1.
+ * 지금 바퀴에서 모은 칸 = n ≥ 바퀴. 첫 판(바퀴 1)은 지금까지와 같다(n ≥ 1).
+ */
+export interface AlbumRound {
+  /** 지금 채우는 바퀴 1, 2, … */
+  round: number;
+  /** 지금 바퀴에서 모은 칸 수 0~60 */
+  filled: number;
+}
+
+/** 간지 순번별 기록 수 → 지금 바퀴 */
+export function albumRoundOfCounts(counts: ReadonlyMap<number, number>): AlbumRound {
+  let min = Infinity;
+  for (let i = 0; i < GANJI_60.length; i++) min = Math.min(min, counts.get(i) ?? 0);
+  const round = min + 1;
+  let filled = 0;
+  for (let i = 0; i < GANJI_60.length; i++) if ((counts.get(i) ?? 0) >= round) filled++;
+  return { round, filled };
+}
+
+/**
+ * 화면에 보일 바퀴. 판을 막 다 채운 뒤 다음 바퀴 칸이 0개인 동안은 끝난 판(그 바퀴 60 / 60)으로 보인다 —
+ * 곧바로 "두 바퀴째 0 / 60칸"으로 넘기면 판이 통째로 흐려져 잃은 것처럼 보인다(2026-12-17 디자이너 노트). 다음 도장부터 두 바퀴째.
+ */
+export function shownRound(r: AlbumRound): AlbumRound {
+  return r.round >= 2 && r.filled === 0 ? { round: r.round - 1, filled: GANJI_60.length } : r;
+}
+
+/** 격자(나 탭 도장판)의 지금 바퀴(화면용) */
+export function albumRoundOf(cells: GanjiCell[]): AlbumRound {
+  return shownRound(albumRoundOfCounts(new Map(cells.map((c) => [c.index, c.n]))));
+}
+
+/** 기록들의 간지 순번(day_ganji_index) → 지금 바퀴(화면용. 오늘 화면 · 토스 today가 격자를 만들지 않고 센다) */
+export function albumRoundOfIndexes(indexes: Iterable<number>): AlbumRound {
+  const counts = new Map<number, number>();
+  for (const i of indexes) counts.set(i, (counts.get(i) ?? 0) + 1);
+  return shownRound(albumRoundOfCounts(counts));
+}
+
+/** 줄마다 다 찼는지 (6개, 위에서부터). round = 몇 바퀴째를 보나(명세 72, 기본 첫 판) */
+export function fullRows(cells: GanjiCell[], round = 1): boolean[] {
+  const byIndex = new Map(cells.map((c) => [c.index, c.n >= round]));
   return Array.from({ length: ROW_COUNT }, (_, r) =>
     Array.from({ length: ROW_SIZE }, (_, c) => byIndex.get(r * ROW_SIZE + c) === true).every(Boolean),
   );
 }
 
-/** 저장한 날(간지 순번 index, 날짜 date)이 든 줄의 진척. cells는 저장한 기록까지 들어간 격자 */
+/**
+ * 저장한 날(간지 순번 index, 날짜 date)이 든 줄의 진척. cells는 저장한 기록까지 들어간 격자.
+ * 명세 72: 이 도장이 든 바퀴로 본다 — 그 칸의 n번째 도장이 가장 낮은 바퀴를 채웠으면 그 바퀴(판을 막 다 채운 저장은 끝난 판으로 보인다),
+ * 아니면 지금 바퀴. 첫 판에서 같은 카드를 또 만난 날은 첫 판 그대로(이미 찬 칸).
+ */
 export function rowProgressOf(cells: GanjiCell[], index: number, date?: string): RowProgress {
   const i = ((Math.trunc(index) % GANJI_60.length) + GANJI_60.length) % GANJI_60.length;
   const row = Math.floor(i / ROW_SIZE);
   const col = i % ROW_SIZE;
   const count = new Map(cells.map((c) => [c.index, c.n]));
-  const filled = Array.from({ length: ROW_SIZE }, (_, c) => (count.get(row * ROW_SIZE + c) ?? 0) > 0);
+  const mine = count.get(i) ?? 0;
+  const lowest = albumRoundOfCounts(count).round - 1;
+  const round = mine >= 1 && mine <= lowest ? mine : lowest + 1;
+  const filled = Array.from({ length: ROW_SIZE }, (_, c) => (count.get(row * ROW_SIZE + c) ?? 0) >= round);
   const full = filled.every(Boolean);
+  const justFilled = full && mine === round;
+  const rows = fullRows(cells, round);
   return {
     row,
     filled,
     col,
-    justFilled: full && (count.get(i) ?? 0) === 1,
-    rowsDone: fullRows(cells).filter(Boolean).length,
+    justFilled,
+    rowsDone: rows.filter(Boolean).length,
     from: date ? addDays(date, -col) : null,
     to: date ? addDays(date, ROW_SIZE - 1 - col) : null,
+    round,
+    boardDone: justFilled && rows.every(Boolean),
   };
 }
 

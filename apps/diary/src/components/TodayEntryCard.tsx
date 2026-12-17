@@ -3,6 +3,8 @@ import Link from "next/link";
 import { moodTone } from "@/lib/entry";
 import { CelebrateOnMount } from "@/components/CelebrateOnMount";
 import type { TermProgress } from "@/lib/stats/jeolgi";
+import type { AlbumRound } from "@/lib/stats/ganji";
+import { roundWord } from "@/lib/stats/round-word";
 
 interface Props {
   entry: { happiness: number; moods: string[]; note: string | null };
@@ -18,6 +20,8 @@ interface Props {
   streak: number;
   /** 명세 70 (2026-12-17 주인 "절기 칸으로 바꾸기"): 오늘이 든 절기의 진척. 있으면 칩이 "대설 ●●●○○" — 연속 날 수는 나 탭 머리에만 */
   term?: TermProgress | null;
+  /** 명세 72: 모은 카드 판의 지금 바퀴. 2 이상이면 "모은 카드 N / 60장" 대신 "두 바퀴째 N / 60칸"(없으면 첫 판) */
+  round?: AlbumRound | null;
   /** 방금 저장하고 돌아왔는지 — "저장했어요" 줄이 150ms 늦게 나타난다 */
   justSaved: boolean;
   /** 카드 맨 아래에 붙는 한 줄 (명세 55 — 어제가 비었을 때 "어제 것도 남기기"). 부모가 그려 넘긴다 */
@@ -32,7 +36,7 @@ const ORDINAL = ["", "첫", "두", "세", "네", "다섯", "여섯", "일곱", "
  * 메모는 괘선 두 줄 사이에 손글씨로 — 없으면 괘선째 생략. (2026-10-31 "오늘 포인트" 줄·"하면 좋아요" 칩은 뺐다)
  * 맨 아래 두 줄 (2026-10-09 Q4 = C, 내일 간지 대신): 카드 획득 / 지표. 모양은 디자이너(.entry-news*).
  */
-export function TodayEntryCard({ entry, today, ganjiKo, sameGanjiTimes, metCards, streak, term = null, justSaved, below }: Props) {
+export function TodayEntryCard({ entry, today, ganjiKo, sameGanjiTimes, metCards, streak, term = null, round = null, justSaved, below }: Props) {
   const nth = sameGanjiTimes <= 10 ? `${ORDINAL[sameGanjiTimes]} 번째` : `${sameGanjiTimes}번째`;
   const cardLine = sameGanjiTimes <= 1 ? `${ganjiKo} 카드를 처음 만났어요` : `${ganjiKo} 카드에 ${nth} 도장을 찍었어요`;
   return (
@@ -80,11 +84,12 @@ export function TodayEntryCard({ entry, today, ganjiKo, sameGanjiTimes, metCards
         </p>
         <dl className="kv mt-2">
           <div className="kv__row">
-            <dt>모은 카드</dt>
+            {/* 명세 72: 60칸을 다 모은 뒤에는 같은 판의 두 바퀴째 */}
+            <dt>{round && round.round >= 2 ? roundWord(round.round) : "모은 카드"}</dt>
             <dd>
-              {metCards} / 60장
+              {round && round.round >= 2 ? `${round.filled} / 60칸` : `${metCards} / 60장`}
               <span className="kv__bar" aria-hidden>
-                <span style={{ width: `${(metCards / 60) * 100}%` }} />
+                <span style={{ width: `${((round && round.round >= 2 ? round.filled : metCards) / 60) * 100}%` }} />
               </span>
             </dd>
           </div>

@@ -132,6 +132,22 @@ describe("저장 팡 가게 (lib/burst.ts)", () => {
     expect(local.has("saju-term-done:2026-12-07")).toBe(false);
   });
 
+  it("명세 71: 행사 날(입춘 · 설날) 기록은 도장 축하를 켠다 — 그 날에 한 번만", () => {
+    const day = { ...base, date: "2027-02-04" };
+    const ipchun: BurstExtra = { ...extra, event: { key: "ipchun", name: "입춘", date: "2027-02-04", yearKo: "정미" } };
+    openSaveBurst(day);
+    landSaveBurst(day, ipchun, "2027-02-04|1|k");
+    expect(burstSnapshot()?.celebrateEvent).toBe(true);
+    expect(local.get("saju-event-done:2027-02-04")).toBe("1");
+    openSaveBurst(day);
+    landSaveBurst(day, ipchun, "2027-02-04|2|k");
+    expect(burstSnapshot()?.celebrateEvent).toBe(false);
+    // 행사가 다른 날 것이면(엉뚱한 답) 켜지 않는다
+    openSaveBurst(base);
+    landSaveBurst(base, ipchun, "2026-12-16|3|k");
+    expect(burstSnapshot()?.celebrateEvent).toBe(false);
+  });
+
   it("그날을 부르는 말", () => {
     expect(relativeDayWord("2026-12-16", "2026-12-16")).toBe("오늘");
     expect(relativeDayWord("2026-12-15", "2026-12-16")).toBe("어제");

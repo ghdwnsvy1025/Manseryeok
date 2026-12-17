@@ -18,7 +18,9 @@ import type { Areas } from "@/lib/entry";
 import type { CalendarMonth } from "@/lib/calendar";
 import type { SajuChart } from "@/lib/saju/chart";
 import type { YearFlow } from "@/lib/saju/yearFlow";
-import type { RowProgress } from "@/lib/stats/ganji";
+import type { AlbumRound, RowProgress } from "@/lib/stats/ganji";
+import type { DayEvent } from "@/lib/stats/events";
+import type { TodayCue } from "@/lib/stats/cue";
 import type { TermBoard, TermProgress } from "@/lib/stats/jeolgi";
 import type { FortuneAccuracy, MoodCount, SeriesPoint, Streak, Unlock } from "@/lib/stats/extra";
 import type { Bucket, GanjiCell, Highlights } from "@/lib/stats/ganji";
@@ -139,7 +141,11 @@ export interface TodayResponse {
     streak: number;
     /** 명세 70: 오늘이 든 절기의 진척 — 오늘 기록 카드의 칩("대설 ●●●○○"). 없으면(옛 서버) 칩은 연속 기록 */
     term?: TermProgress;
+    /** 명세 72: 모은 카드 판의 지금 바퀴(1 = 첫 판). 2 이상이면 "모은 카드 N / 60장" 대신 "두 바퀴째 N / 60칸". 없으면(옛 서버) 첫 판 */
+    round?: AlbumRound;
   };
+  /** 명세 73: 오늘 아직 안 썼으면, 오늘 쓰면 무엇이 되는지(오늘 머리 띠지 하나). 썼거나 새벽(어제를 쓰는 때)이면 null. 없으면(옛 서버) 띠지 없음 */
+  cue?: TodayCue | null;
   /** 명세 67 2판 → 68: "올해 흐름"(12월은 다음 해). 이름 + 좋은 것/조심할 것 영역 + 절기 달 12개(좋음 · 보통 · 조심) — 점수 숫자 없음.
    *  2026-12-16 나 탭에서 오늘로 옮겼다. 생년월일이 없거나 원국 계산이 실패하면 null */
   yearFlow: YearFlow | null;
@@ -258,6 +264,8 @@ export interface MeSaved {
   row?: RowProgress;
   /** 명세 70: 저장한 날이 든 절기의 진척. justDone이면 팡이 "○○ 도장을 받았어요"(그 절기에 한 번, 기기 기준) */
   term?: TermProgress;
+  /** 명세 71: 저장한 날이 입춘 · 설날이면 그 행사 — 팡에 행사 인장(그날에 한 번, 기기 기준) */
+  event?: DayEvent;
 }
 export interface MeView {
   /** 물음 인장 둘(기록 7일부터): 열렸는지, 남은 날 수, 문턱 */
@@ -272,7 +280,7 @@ export interface MeView {
   /** 달력: 보여 줄 달과 그 달의 날들(앞날 빼고) */
   calendar: { month: CalendarMonth; days: Record<string, MeDayInfo> };
   /** 60갑자 도장판 */
-  grid: { cells: GanjiCell[]; todayIndex: number; filled: number };
+  grid: { cells: GanjiCell[]; todayIndex: number; filled: number; /** 명세 72: 지금 바퀴. 없으면(옛 서버) 첫 판 */ round?: AlbumRound };
   /** 명세 70: 절기 도장판 — 사주의 해(입춘 → 대한) 24칸. 없으면(옛 서버) 판을 그리지 않는다 */
   terms?: TermBoard;
   /** "자세한 통계" 서랍 */

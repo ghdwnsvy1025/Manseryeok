@@ -42,6 +42,8 @@ function HanjaByElement({ hanja, label }: { hanja: string; label: string }) {
 import { shouldShowLinkPrompt } from "@/lib/linkPrompt";
 import { streakOf } from "@/lib/stats/extra";
 import { termProgressOf } from "@/lib/stats/jeolgi";
+import { albumRoundOfIndexes } from "@/lib/stats/ganji";
+import { todayCueOf } from "@/lib/stats/cue";
 import { nightCarryDate } from "@/lib/writeNav";
 import { addDays, formatKoreanDate, hourKST, todayKST } from "@/lib/time";
 
@@ -136,6 +138,8 @@ export default async function TodayPage() {
   const sameGanjiTimes = entries.filter((e) => e.day_ganji_index === ganji.index).length;
   const metCards = new Set(entries.map((e) => e.day_ganji_index)).size;
   const streak = streakOf(entries, today);
+  // 명세 73: 오늘 아직 안 썼으면 오늘 쓰면 무엇이 되는지 — 머리의 '오늘' 얼굴 아래 띠지 하나. 새벽에 어제를 쓰는 때는 없다(토스 today.ts와 같은 규칙)
+  const cue = carry ? null : todayCueOf({ today, todayIndex: ganji.index, entries });
   const writeCard = entry ? (
     <TodayEntryCard
       entry={entry}
@@ -146,6 +150,8 @@ export default async function TodayPage() {
       streak={streak.current}
       // 명세 70: 칩은 절기 다섯 칸(토스 today.ts와 같은 함수)
       term={termProgressOf(entries.map((e) => e.entry_date), today)}
+      // 명세 72: 60칸을 다 모은 뒤의 바퀴(토스 today.ts와 같은 함수)
+      round={albumRoundOfIndexes(entries.map((e) => e.day_ganji_index))}
       justSaved={false}
       // 명세 55: 오늘은 썼는데 어제가 비었으면 카드 맨 아래 한 줄(나무라지 않는다 — 지금 채울 수 있다는 것만)
       below={
@@ -217,6 +223,12 @@ export default async function TodayPage() {
               <span className="medal-pair__who">오늘</span>
               <HanjaByElement hanja={ganji.hanja} label={ganji.ko} />
             </span>
+            {/* 명세 73: 오늘 칸 예고 — 쓰기 전에만. 모양은 디자이너(.today-cue) */}
+            {cue && (
+              <span className="today-cue" data-kind={cue.kind}>
+                {cue.text}
+              </span>
+            )}
           </span>
         </div>
         {quickWrite && (
